@@ -604,6 +604,36 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
     setEditingPlayerBalance(null);
   };
 
+  // Botón ✓ en DEBE de la barra de ganadores: pagó todo lo que debía (deuda anterior + casillas de esta partida).
+  // Si después juega más casillas, solo esas nuevas vuelven a sumarse en DEBE.
+  const handleMarkPlayerDebePaid = (playerId: string, playerName: string) => {
+    const cKey = getCanonicalPlayerKey(playerId, playerName);
+    const pNameKey = playerName.toLowerCase().trim();
+    pushUndoSnapshot();
+    setPlayerCumulativeDebt((prev) => {
+      const updated = { ...prev, [cKey]: 0, [playerId]: 0, [pNameKey]: 0, [playerName]: 0 };
+      try {
+        safeSetItem('bingo_player_cumulative_debt_v2', JSON.stringify(updated));
+      } catch (err) {
+        console.warn('Error saving paid debt:', err);
+      }
+      return updated;
+    });
+    setSheet((prev) => {
+      const isMine = (id?: string, name?: string) =>
+        id === playerId || Boolean(name && name.toLowerCase().trim() === pNameKey);
+      return {
+        ...prev,
+        players: prev.players.map((pl) => (isMine(pl.id, pl.name) ? { ...pl, paid: true } : pl)),
+        columns: prev.columns.map((col) => ({
+          ...col,
+          cells: col.cells.map((cell) => (isMine(cell.playerId, cell.playerName) ? { ...cell, isPaid: true } : cell)),
+        })),
+      };
+    });
+    notify(`${playerName.toUpperCase()}: pago confirmado. DEBE en $0.00.`);
+  };
+
   // Reset individual player balance (Ganó = 0, Debe = 0, Total = 0)
   // Handles situations where the player has already been paid their winnings or settled their debt
   const handleResetIndividualPlayerBalance = (playerId: string, playerName: string) => {
@@ -5050,10 +5080,10 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                                     e.stopPropagation();
                                     handleMarkPlayerGanoPaid(p.id, p.name);
                                   }}
-                                  className="no-print p-[1px] rounded-sm bg-emerald-600 text-white hover:bg-emerald-700 active:scale-95 leading-none flex items-center justify-center shadow-2xs transition-all cursor-pointer flex-shrink-0"
+                                  className="no-print p-[0.1em] rounded bg-emerald-600 text-white hover:bg-emerald-700 active:scale-95 leading-none flex items-center justify-center shadow-sm transition-all cursor-pointer flex-shrink-0"
                                   title={`Marcar premio de ${p.name.toUpperCase()} como enviado/pagado (deja GANO en 0.00)`}
                                 >
-                                  <Check className="w-2.5 h-2.5" strokeWidth={4} />
+                                  <Check style={{ width: '0.75em', height: '0.75em' }} strokeWidth={4} />
                                 </button>
                               )}
                             </div>
@@ -5083,6 +5113,20 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                               <span className="font-black drop-shadow-2xs" style={{ WebkitTextStroke: '0.9px currentColor', letterSpacing: '0.02em' }}>
                                 {p.debe.toFixed(2)}
                               </span>
+                              {/* Botón rápido: pagó lo que debe (DEBE en 0.00) */}
+                              {p.debe > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleMarkPlayerDebePaid(p.id, p.name);
+                                  }}
+                                  className="no-print ml-[0.2em] p-[0.1em] rounded bg-red-600 text-white hover:bg-red-700 active:scale-95 leading-none flex items-center justify-center shadow-sm transition-all cursor-pointer flex-shrink-0"
+                                  title={`Marcar como pagado lo que debe ${p.name.toUpperCase()} (deja DEBE en 0.00)`}
+                                >
+                                  <Check style={{ width: '0.75em', height: '0.75em' }} strokeWidth={4} />
+                                </button>
+                              )}
                             </div>
 
                             {/* Row 4: TOTAL */}
@@ -5125,10 +5169,11 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                                     e.stopPropagation();
                                     handleResetIndividualPlayerBalance(p.id, p.name);
                                   }}
-                                  className="no-print opacity-0 group-hover/totcell:opacity-100 absolute right-0.5 inset-y-0.5 my-auto px-1 py-0.2 rounded bg-black text-yellow-300 hover:bg-zinc-800 font-black text-[7.5px] tracking-tight leading-none flex items-center gap-0.5 shadow-sm transition-opacity"
+                                  className="no-print ml-[0.25em] px-[0.25em] py-[0.15em] rounded bg-black text-yellow-300 hover:bg-zinc-800 font-black tracking-tight leading-none flex items-center gap-[0.1em] shadow-sm flex-shrink-0 cursor-pointer active:scale-95"
+                                  style={{ fontSize: '0.5em' }}
                                   title={`Reiniciar saldo de ${p.name.toUpperCase()} a $0.00 (Marcar como pagado)`}
                                 >
-                                  <RotateCcw className="w-2 h-2" />
+                                  <RotateCcw style={{ width: '1em', height: '1em' }} />
                                   <span>$0</span>
                                 </button>
                               )}
