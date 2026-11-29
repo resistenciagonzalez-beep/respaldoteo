@@ -226,20 +226,19 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
   const [panel75Open, setPanel75Open] = useState<boolean>(
     () => readUi75Flag('panel') ?? (typeof window === 'undefined' || window.innerWidth >= 900)
   );
-  const [seq75Open, setSeq75Open] = useState<boolean>(
-    () => readUi75Flag('seq') ?? (typeof window === 'undefined' || window.innerWidth >= 900)
-  );
+  // Ventanita flotante "Hoy" (secuencia y partidas guardadas del día), se abre con el botón de arriba
+  const [seq75Open, setSeq75Open] = useState<boolean>(false);
   const [bar75Open, setBar75Open] = useState<boolean>(() => readUi75Flag('bar') ?? true);
   useEffect(() => {
     try {
       safeSetItem(
         UI75_STORAGE_KEY,
-        JSON.stringify({ toolbarHidden: areTopNavsHidden, panel: panel75Open, seq: seq75Open, bar: bar75Open })
+        JSON.stringify({ toolbarHidden: areTopNavsHidden, panel: panel75Open, bar: bar75Open })
       );
     } catch {
       /* sin espacio: no pasa nada */
     }
-  }, [areTopNavsHidden, panel75Open, seq75Open, bar75Open]);
+  }, [areTopNavsHidden, panel75Open, bar75Open]);
   // Toggle for top font size adjustment bar and results button above the sheet (can be completely hidden and reopened)
   const [isTopAdjustmentBarVisible, setIsTopAdjustmentBarVisible] = useState<boolean>(() => {
     try {
@@ -3050,7 +3049,7 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
           type="button"
           onClick={() => setAreTopNavsHidden(false)}
           className="no-print fixed top-1 z-40 px-2 py-0.5 rounded-md border-2 border-black bg-orange-500 text-white text-[10px] font-black shadow-lg opacity-60 hover:opacity-100 cursor-pointer"
-          style={{ right: (panel75Open ? 268 : 26) + (seq75Open ? 184 : 22) }}
+          style={{ right: panel75Open ? 268 : 30 }}
           title="Mostrar los botones de arriba"
         >
           ▼ BOTONES
@@ -3177,9 +3176,9 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
               type="button"
               onClick={() => setSeq75Open((v) => !v)}
               className={`${tb} ${seq75Open ? onCls : offCls}`}
-              title="Mostrar u ocultar la secuencia"
+              title="Secuencia y partidas guardadas de hoy"
             >
-              <BookmarkCheck className="w-3.5 h-3.5" /> Secuencia
+              <BookmarkCheck className="w-3.5 h-3.5" /> Hoy
             </button>
             <button
               type="button"
@@ -5140,66 +5139,61 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
       </main>
       </div>
 
-      {/* Secuencia (entre la planilla y el panel, se puede ocultar) */}
-      {seq75Open ? (
-        <div className="no-print order-2 w-40 xl:w-44 flex-shrink-0 h-full min-h-0 flex flex-col gap-1 max-[899px]:absolute max-[899px]:left-1 max-[899px]:top-1 max-[899px]:bottom-1 max-[899px]:z-30 max-[899px]:bg-[#fffaf5] max-[899px]:p-1 max-[899px]:rounded-xl max-[899px]:shadow-2xl">
-          <button
-            type="button"
-            onClick={() => setSeq75Open(false)}
-            className="flex-shrink-0 flex items-center justify-between px-2 py-1 rounded-lg bg-orange-100/90 border border-orange-200 text-[11px] font-black text-orange-950 cursor-pointer hover:bg-orange-200"
-            title="Ocultar la secuencia"
+      {/* Ventanita "Hoy": secuencia y partidas guardadas del día (se cierra tocando afuera) */}
+      {seq75Open && (
+        <div className="no-print fixed inset-0 z-50" onClick={() => setSeq75Open(false)}>
+          <div
+            className="absolute top-10 right-2 w-64 max-w-[92vw] max-h-[75vh] flex flex-col gap-1 p-1.5 rounded-xl border-2 border-black bg-[#fffaf5] shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
           >
-            <span>Secuencia</span>
-            <ChevronRight className="w-3.5 h-3.5 text-orange-700" />
-          </button>
-          <div className="flex-1 min-h-0 overflow-y-auto">
-          <GameSequenceBar
-            sequence={todayGameSequence}
-            todaySavedGames={todaySavedGames}
-            activeRowLeader={activeWinningRow}
-            onSelectRowLeader={(row) => {
-              setActiveWinningRow(row);
-              notify(`Fila #${row} seleccionada en la planilla.`);
-            }}
-            onOpenGameSnapshot={onOpenGameSnapshot}
-            onAddSequenceItem={onAddSequenceItem}
-            onClearSequence={() => {
-              setCustomSeqEntries({});
-              setActiveWinningRow(null);
-              setActiveTernaRow(null);
-              setActiveAmboRow(null);
-              setManualBingoBall(null);
-              setManualTernaBall(null);
-              setManualAmboBall(null);
-              if (onClearSequence) onClearSequence();
-              notify('Barra de secuencia vaciada correctamente.');
-            }}
-            onStartNewGame={onStartNewGame}
-            onOpenSavedGamesGallery={onOpenSavedGamesGallery}
-            savedGamesCount={savedGamesCount}
-            mode={mode}
-            orientation="vertical"
-            onUndo={handleUndo}
-            undoCount={sheetUndoStack.length}
-            onShowPreviousGameResults={handleShowPreviousGameResults}
-            isAdmin={currentUser?.role === 'admin'}
-            onDeleteGameItem={(item) => {
-              void deleteGamePermanently(item);
-              notify(`Partida #${item.round} eliminada.`);
-            }}
-          />
+            <button
+              type="button"
+              onClick={() => setSeq75Open(false)}
+              className="flex-shrink-0 flex items-center justify-between px-2 py-1 rounded-lg bg-orange-100/90 border border-orange-200 text-[11px] font-black text-orange-950 cursor-pointer hover:bg-orange-200"
+              title="Cerrar"
+            >
+              <span>Hoy</span>
+              <span>✕</span>
+            </button>
+            <div className="flex-1 min-h-0 overflow-y-auto">
+            <GameSequenceBar
+              sequence={todayGameSequence}
+              todaySavedGames={todaySavedGames}
+              activeRowLeader={activeWinningRow}
+              onSelectRowLeader={(row) => {
+                setActiveWinningRow(row);
+                notify(`Fila #${row} seleccionada en la planilla.`);
+              }}
+              onOpenGameSnapshot={onOpenGameSnapshot}
+              onAddSequenceItem={onAddSequenceItem}
+              onClearSequence={() => {
+                setCustomSeqEntries({});
+                setActiveWinningRow(null);
+                setActiveTernaRow(null);
+                setActiveAmboRow(null);
+                setManualBingoBall(null);
+                setManualTernaBall(null);
+                setManualAmboBall(null);
+                if (onClearSequence) onClearSequence();
+                notify('Barra de secuencia vaciada correctamente.');
+              }}
+              onStartNewGame={onStartNewGame}
+              onOpenSavedGamesGallery={onOpenSavedGamesGallery}
+              savedGamesCount={savedGamesCount}
+              mode={mode}
+              orientation="vertical"
+              onUndo={handleUndo}
+              undoCount={sheetUndoStack.length}
+              onShowPreviousGameResults={handleShowPreviousGameResults}
+              isAdmin={currentUser?.role === 'admin'}
+              onDeleteGameItem={(item) => {
+                void deleteGamePermanently(item);
+                notify(`Partida #${item.round} eliminada.`);
+              }}
+            />
+            </div>
           </div>
         </div>
-      ) : (
-        <button
-          type="button"
-          onClick={() => setSeq75Open(true)}
-          className="no-print order-2 flex-shrink-0 w-5 rounded-lg border-2 border-black bg-amber-400 text-amber-950 font-black text-[11px] cursor-pointer hover:bg-amber-300 flex items-center justify-center"
-          style={{ writingMode: 'vertical-rl' }}
-          title="Mostrar la secuencia"
-        >
-          ◀ SECUENCIA
-        </button>
       )}
       </div>
       </div>
