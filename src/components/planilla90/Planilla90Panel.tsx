@@ -5,7 +5,8 @@
 import React, { useState } from 'react';
 import { Copy, Plus, Trash2, Users, Grid, DollarSign, Check } from 'lucide-react';
 import type { BingoSheetData, BingoSheetPlayer } from '../../types';
-import { VIBRANT_PLAYER_COLORS, getContrastTextColor } from '../../utils/playerColors';
+import { getContrastTextColor } from '../../utils/playerColors';
+import { PLANILLA90_PLAYER_COLORS } from './planilla90Colors';
 import {
   PLANILLA90_MAX_COLUMNS,
   PLANILLA90_MAX_MULTIPLIER,
@@ -58,8 +59,6 @@ const TEXT_COLORS: { hex: string; name: string }[] = [
   { hex: '#fb923c', name: 'Naranja claro' },
   { hex: '#78350f', name: 'Café' },
   { hex: '#a16207', name: 'Mostaza' },
-  { hex: '#facc15', name: 'Amarillo' },
-  { hex: '#fef08a', name: 'Amarillo claro' },
   { hex: '#d4af37', name: 'Dorado' },
   { hex: '#14532d', name: 'Verde oscuro' },
   { hex: '#16a34a', name: 'Verde' },
@@ -175,7 +174,7 @@ export const Planilla90Panel: React.FC<Planilla90PanelProps> = (props) => {
                 </span>
               </div>
               <div className="grid grid-cols-10 gap-0.5">
-                {VIBRANT_PLAYER_COLORS.map((c) => (
+                {PLANILLA90_PLAYER_COLORS.map((c) => (
                   <button
                     key={c.hex}
                     type="button"
@@ -267,7 +266,7 @@ export const Planilla90Panel: React.FC<Planilla90PanelProps> = (props) => {
                     )}
                     {colorFor === p.id && (
                       <div className="grid grid-cols-10 gap-0.5 mt-1">
-                        {VIBRANT_PLAYER_COLORS.map((c) => (
+                        {PLANILLA90_PLAYER_COLORS.map((c) => (
                           <button
                             key={c.hex}
                             type="button"
