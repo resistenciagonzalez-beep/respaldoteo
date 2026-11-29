@@ -3919,9 +3919,9 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
                             : 'bg-[#fffaf5] border-orange-200 hover:bg-orange-50'
                         }`}
                       >
-                        <div className="flex items-center justify-between gap-1.5">
-                          {/* Player identity with overflow protection */}
-                          <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
+                        <div className="flex items-center justify-between flex-wrap gap-x-1.5 gap-y-0.5">
+                          {/* Player identity with overflow protection (nombre en su propia línea para que se vea completo) */}
+                          <div className="flex items-center gap-1.5 min-w-0 flex-1 basis-full overflow-hidden">
                             <span
                               className="w-3.5 h-3.5 rounded-full border border-black/30 shadow-2xs flex-shrink-0"
                               style={{ backgroundColor: player.color }}
