@@ -14,6 +14,7 @@ import {
   getRowNumbers,
   type Planilla90WinningRows,
 } from '../../utils/planilla90Rules';
+import { PAID_CELL_BG, getPaidCellTextColor } from './planilla90Colors';
 
 export type Planilla90SeqField = 'pf' | 'ambo' | 'bingo';
 
@@ -237,15 +238,18 @@ export const Planilla90Grid: React.FC<Planilla90GridProps> = ({
                 const cls = `relative flex items-center justify-start overflow-hidden border-r-2 last:border-r-0 border-black ${
                   col.hasRedDividerRight ? '!border-r-[4px] !border-r-red-600' : ''
                 } ${!hasPlayer ? rowBg : ''}`;
+                // Jugador que ya pagó: sus casillas quedan con fondo amarillo
+                const isPaidCell = hasPlayer && Boolean(cell?.isPaid);
                 const style: React.CSSProperties = {
-                  backgroundColor: hasPlayer ? cell?.color : undefined,
-                  boxShadow: winRing || (hasPlayer && cell?.isPaid ? 'inset 0 0 0 2px #16a34a' : undefined),
+                  backgroundColor: hasPlayer ? (isPaidCell ? PAID_CELL_BG : cell?.color) : undefined,
+                  boxShadow: winRing,
                   containerType: 'inline-size',
                 };
+                const nameColor = isPaidCell ? getPaidCellTextColor(cell?.color, cell?.textColor) : cell?.textColor || '#000';
                 const label = hasPlayer ? (
                   <span
                     className="font-black uppercase leading-none whitespace-nowrap px-[0.1em] mx-auto"
-                    style={{ color: cell?.textColor || '#000', fontSize: `min(1.15em, ${Math.floor(200 / len)}cqw)`, fontWeight: 900 }}
+                    style={{ color: nameColor, fontSize: `min(1.15em, ${Math.floor(200 / len)}cqw)`, fontWeight: 900 }}
                   >
                     {name}
                   </span>

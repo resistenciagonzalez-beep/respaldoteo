@@ -388,7 +388,8 @@ export function getPlanilla90Summaries(
         }
       });
     });
-    const debe = money((balances.debt[key] || 0) + unpaid);
+    // Nunca negativo (un ajuste manual puede dejar la deuda anterior por debajo de las casillas)
+    const debe = money(Math.max(0, (balances.debt[key] || 0) + unpaid));
     return {
       id: player.id,
       name: player.name,
