@@ -5,7 +5,7 @@
 import { VIBRANT_PLAYER_COLORS } from '../../utils/playerColors';
 
 /** Fondo de las casillas de un jugador que ya pagó. */
-export const PAID_CELL_BG = '#fde047';
+export const PAID_CELL_BG = '#ffff00';
 
 const YELLOW_HEXES = new Set(['#f5f630', '#ecb901']);
 
