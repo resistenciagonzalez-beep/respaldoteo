@@ -3432,88 +3432,88 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
                   </div>
                 </div>
 
-              {/* List of Columns with Direct Multiplier Selectors */}
-              <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+              {/* Lista de columnas: una fila compacta por columna con − / + para el multiplicador */}
+              <div className="space-y-1 max-h-80 overflow-y-auto pr-0.5">
                 {sheet.columns.map((col, cIdx) => {
                   const mult = col.multiplier || 1;
                   const colCost = getCellCost(col);
                   const colPrize = getCellPrize(col);
+                  const minMult = COLUMN_MULTIPLIER_OPTIONS[0] ?? 1;
+                  const maxMult = COLUMN_MULTIPLIER_OPTIONS[COLUMN_MULTIPLIER_OPTIONS.length - 1] ?? 10;
+                  const multName =
+                    mult === 1 ? 'SOLO' : mult === 2 ? 'DOBLE' : mult === 3 ? 'TRIPLE' : mult === 4 ? 'CUARTA' : mult === 5 ? 'QUINTA' : `X${mult}`;
+                  const stepBtn =
+                    'w-5 h-5 rounded-md bg-white border border-orange-300 text-orange-950 font-black text-xs leading-none flex items-center justify-center hover:bg-orange-100 active:scale-95 disabled:opacity-30 cursor-pointer';
 
                   return (
                     <div
                       key={col.id}
-                      className="p-3 rounded-xl bg-[#fffaf5] border border-orange-200 space-y-2"
+                      className={`px-1.5 py-1 rounded-lg border ${
+                        col.hasRedDividerRight ? 'bg-red-50 border-red-300' : 'bg-[#fffaf5] border-orange-200'
+                      }`}
                     >
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <span className="w-6 h-6 rounded-lg bg-orange-200 border border-orange-300 flex items-center justify-center text-xs font-black text-orange-950">
-                            {cIdx + 1}
-                          </span>
-                          <span className="text-base font-black text-orange-600">
-                            X{mult}
-                          </span>
-                          {col.hasRedDividerRight && (
-                            <span className="px-1.5 py-0.2 rounded bg-red-100 text-red-700 text-[9px] font-bold border border-red-300">
-                              Línea Roja
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="text-[11px] text-orange-950">
-                          Valor: <strong className="text-emerald-700 font-black">{colCost.toFixed(2)}</strong> • Puntos:{' '}
-                          <strong className="text-orange-700 font-black">{colPrize.toFixed(2)}</strong>
-                        </div>
+                      <div className="flex items-center gap-1">
+                        <span className="w-5 h-5 rounded-md bg-orange-200 border border-orange-300 flex items-center justify-center text-[10px] font-black text-orange-950 flex-shrink-0">
+                          {cIdx + 1}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleSetColumnMultiplier(cIdx, Math.max(minMult, mult - 1))}
+                          disabled={mult <= minMult}
+                          className={stepBtn}
+                          title="Bajar multiplicador"
+                        >
+                          −
+                        </button>
+                        <span
+                          className={`min-w-[3.4rem] text-center px-1 py-0.5 rounded-md text-[10.5px] font-black ${
+                            mult >= 2 ? 'bg-[#facc15] text-black' : 'bg-white text-black border border-orange-200'
+                          }`}
+                          title={`Columna ${cIdx + 1}: X${mult}`}
+                        >
+                          {multName}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleSetColumnMultiplier(cIdx, Math.min(maxMult, mult + 1))}
+                          disabled={mult >= maxMult}
+                          className={stepBtn}
+                          title="Subir multiplicador"
+                        >
+                          +
+                        </button>
+                        <div className="flex-1" />
+                        <button
+                          type="button"
+                          onClick={() => handleFillColumn(cIdx)}
+                          className="px-1.5 py-0.5 rounded bg-orange-500 hover:bg-orange-600 text-white text-[9.5px] font-bold shadow-xs active:scale-95"
+                          title="Llenar columna con jugador seleccionado"
+                        >
+                          Llenar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleRedDivider(cIdx)}
+                          className={`px-1 py-0.5 rounded text-[10px] font-bold border ${
+                            col.hasRedDividerRight ? 'bg-red-600 text-white border-red-700' : 'bg-white text-orange-950 border-orange-200 hover:bg-orange-100'
+                          }`}
+                          title="Alternar línea roja"
+                        >
+                          |
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveColumn(cIdx)}
+                          disabled={sheet.columns.length <= 1}
+                          className="p-0.5 rounded text-orange-400 hover:text-rose-600 disabled:opacity-30"
+                          title="Eliminar columna"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
                       </div>
-
-                      {/* Multiplier buttons for this column */}
-                      <div className="flex items-center justify-between gap-1 pt-1">
-                        <div className="flex flex-wrap items-center gap-1">
-                          {COLUMN_MULTIPLIER_OPTIONS.map((m) => (
-                            <button
-                              key={m}
-                              type="button"
-                              onClick={() => handleSetColumnMultiplier(cIdx, m)}
-                              className={`w-7 h-7 rounded-lg text-xs font-black transition-all ${
-                                mult === m
-                                  ? 'bg-orange-500 text-white shadow-md scale-105'
-                                  : 'bg-white hover:bg-orange-100 text-orange-950 border border-orange-200'
-                              }`}
-                              title={`Establecer columna ${cIdx + 1} en X${m}`}
-                            >
-                              X{m}
-                            </button>
-                          ))}
-                        </div>
-
-                        <div className="flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => handleFillColumn(cIdx)}
-                            className="px-2 py-1 rounded bg-orange-500 hover:bg-orange-600 text-white text-[10px] font-bold shadow-xs active:scale-95"
-                            title="Llenar columna con jugador seleccionado"
-                          >
-                            Llenar
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleToggleRedDivider(cIdx)}
-                            className={`p-1 rounded text-[10px] font-bold border ${
-                              col.hasRedDividerRight ? 'bg-red-600 text-white border-red-700' : 'bg-white text-orange-950 border-orange-200 hover:bg-orange-100'
-                            }`}
-                            title="Alternar divisor rojo"
-                          >
-                            |
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveColumn(cIdx)}
-                            disabled={sheet.columns.length <= 1}
-                            className="p-1 rounded text-orange-400 hover:text-rose-600 disabled:opacity-30"
-                            title="Eliminar columna"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
+                      <div className="mt-0.5 text-[9px] text-orange-900/80 leading-none">
+                        Valor <strong className="text-emerald-700 font-black">{colCost.toFixed(2)}</strong> · Puntos{' '}
+                        <strong className="text-orange-700 font-black">{colPrize.toFixed(2)}</strong>
                       </div>
                     </div>
                   );
