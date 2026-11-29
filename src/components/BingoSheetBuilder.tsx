@@ -1764,6 +1764,24 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
 
   // Handle cell click (assign player or clear)
   const handleCellClick = (colIndex: number, rowIndex: number) => {
+    // Protección: una casilla ocupada solo se puede quitar con el marcador de SU jugador activo.
+    // Así no se le quita por error una casilla a otro jugador mientras se anota a alguien.
+    const clicked = sheet.columns[colIndex]?.cells[rowIndex];
+    if (clicked && (clicked.playerId || clicked.playerName)) {
+      const ownerName = (clicked.playerName || 'otro jugador').toUpperCase();
+      const isActiveOwner =
+        Boolean(activePlayer) &&
+        (clicked.playerId === activePlayer!.id ||
+          Boolean(clicked.playerName && clicked.playerName.toLowerCase().trim() === activePlayer!.name.toLowerCase().trim()));
+      if (!isActiveOwner) {
+        notify(
+          activePlayer
+            ? `Esa casilla es de ${ownerName}. Para quitarla, selecciona a ${ownerName}.`
+            : `Para quitar esa casilla, selecciona primero a ${ownerName}.`
+        );
+        return;
+      }
+    }
     pushUndoSnapshot();
     setSheet((prev) => {
       const newColumns = [...prev.columns];
@@ -1775,7 +1793,10 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
 
       if (activePlayer) {
         // If already assigned to this player, toggle off (clear)
-        if (currentCell.playerId === activePlayer.id) {
+        if (
+          currentCell.playerId === activePlayer.id ||
+          Boolean(currentCell.playerName && currentCell.playerName.toLowerCase().trim() === activePlayer.name.toLowerCase().trim())
+        ) {
           newCells[rowIndex] = {
             ...currentCell,
             playerId: undefined,
@@ -1824,6 +1845,17 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
 
   // Toggle individual cell payment status (e.g. clicking the circled number)
   const handleToggleCellPaid = (colIndex: number, rowIndex: number) => {
+    const clicked = sheet.columns[colIndex]?.cells[rowIndex];
+    if (
+      activePlayer &&
+      clicked &&
+      (clicked.playerId || clicked.playerName) &&
+      clicked.playerId !== activePlayer.id &&
+      !(clicked.playerName && clicked.playerName.toLowerCase().trim() === activePlayer.name.toLowerCase().trim())
+    ) {
+      notify(`Esa casilla es de ${(clicked.playerName || 'otro jugador').toUpperCase()}. Selecciónalo para cambiar su pago.`);
+      return;
+    }
     pushUndoSnapshot();
     setSheet((prev) => {
       const newColumns = [...prev.columns];
