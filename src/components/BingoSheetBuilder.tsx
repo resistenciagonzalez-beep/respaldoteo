@@ -3126,7 +3126,7 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
           type="button"
           onClick={() => setAreTopNavsHidden(false)}
           className="no-print fixed top-1 z-40 px-2 py-0.5 rounded-md border-2 border-black bg-orange-500 text-white text-[10px] font-black shadow-lg opacity-60 hover:opacity-100 cursor-pointer"
-          style={{ right: panel75Open ? 268 : 30 }}
+          style={{ right: panel75Open ? 238 : 30 }}
           title="Mostrar los botones de arriba"
         >
           ▼ BOTONES
@@ -3286,7 +3286,7 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
           {/* Panel (a la derecha, se puede ocultar) */}
           {panel75Open && (
           <aside
-            className="no-print order-3 w-60 lg:w-64 max-w-[85vw] h-full overflow-y-auto pr-0.5 gap-2 text-xs flex flex-col flex-shrink-0 transition-all max-[899px]:absolute max-[899px]:right-1 max-[899px]:top-1 max-[899px]:bottom-1 max-[899px]:z-30 max-[899px]:bg-[#fffaf5] max-[899px]:p-1 max-[899px]:rounded-xl max-[899px]:shadow-2xl"
+            className="no-print order-3 w-[224px] max-w-[85vw] h-full overflow-y-auto pr-0.5 gap-1.5 text-xs flex flex-col flex-shrink-0 transition-all max-[899px]:absolute max-[899px]:right-1 max-[899px]:top-1 max-[899px]:bottom-1 max-[899px]:z-30 max-[899px]:bg-[#fffaf5] max-[899px]:p-1 max-[899px]:rounded-xl max-[899px]:shadow-2xl"
           >
             {/* Encabezado del panel con la flechita para ocultarlo */}
             {is15SheetExpanded && (
@@ -3316,7 +3316,7 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
                 onClick={() => setSidebarTab('players')}
                 className={`${
                   is15SheetExpanded ? 'py-1 px-0.5' : 'py-2 px-1'
-                } rounded-lg transition-all flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 ${
+                } rounded-lg transition-all flex flex-col items-center justify-center gap-0 leading-tight ${
                   sidebarTab === 'players'
                     ? 'bg-orange-500 text-white shadow-xs font-black'
                     : 'text-orange-900/80 hover:bg-orange-200/50'
@@ -3330,7 +3330,7 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
                 onClick={() => setSidebarTab('background')}
                 className={`${
                   is15SheetExpanded ? 'py-1 px-0.5' : 'py-2 px-1'
-                } rounded-lg transition-all flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 ${
+                } rounded-lg transition-all flex flex-col items-center justify-center gap-0 leading-tight ${
                   sidebarTab === 'background'
                     ? 'bg-purple-600 text-white shadow-xs font-black'
                     : 'text-orange-900/80 hover:bg-orange-200/50'
@@ -3344,7 +3344,7 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
                 onClick={() => setSidebarTab('columns')}
                 className={`${
                   is15SheetExpanded ? 'py-1 px-0.5' : 'py-2 px-1'
-                } rounded-lg transition-all flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 ${
+                } rounded-lg transition-all flex flex-col items-center justify-center gap-0 leading-tight ${
                   sidebarTab === 'columns'
                     ? 'bg-orange-500 text-white shadow-xs font-black'
                     : 'text-orange-900/80 hover:bg-orange-200/50'
@@ -3358,7 +3358,7 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
                 onClick={() => setSidebarTab('rates')}
                 className={`${
                   is15SheetExpanded ? 'py-1 px-0.5' : 'py-2 px-1'
-                } rounded-lg transition-all flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 ${
+                } rounded-lg transition-all flex flex-col items-center justify-center gap-0 leading-tight ${
                   sidebarTab === 'rates'
                     ? 'bg-orange-500 text-white shadow-xs font-black'
                     : 'text-orange-900/80 hover:bg-orange-200/50'
@@ -3374,7 +3374,7 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
             {sidebarTab === 'columns' && (
               <div
                 className={`${
-                  is15SheetExpanded ? 'p-2 sm:p-2.5 rounded-xl space-y-2.5 text-xs' : 'p-4 sm:p-5 rounded-2xl space-y-4'
+                  is15SheetExpanded ? 'p-1.5 rounded-xl space-y-1.5 text-xs' : 'p-4 sm:p-5 rounded-2xl space-y-4'
                 } bg-[#ffffff] border border-orange-200 shadow-md animate-fade-in text-[#431407]`}
               >
                 <div className="flex items-center justify-between border-b border-orange-100 pb-2">
@@ -3536,7 +3536,7 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
           {sidebarTab === 'rates' && (
             <div
               className={`${
-                is15SheetExpanded ? 'p-2 sm:p-2.5 rounded-xl space-y-2.5 text-xs' : 'p-4 sm:p-5 rounded-2xl space-y-4'
+                is15SheetExpanded ? 'p-1.5 rounded-xl space-y-1.5 text-xs' : 'p-4 sm:p-5 rounded-2xl space-y-4'
               } bg-[#ffffff] border border-orange-200 shadow-md animate-fade-in text-[#431407]`}
             >
               <div className="flex items-center justify-between border-b border-orange-100 pb-2">
@@ -3843,26 +3843,27 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
           {sidebarTab === 'players' && (
             <div
               className={`${
-                is15SheetExpanded ? 'p-2 sm:p-2.5 rounded-xl space-y-2.5 text-xs' : 'p-4 sm:p-5 rounded-2xl space-y-4'
+                is15SheetExpanded ? 'p-1.5 rounded-xl space-y-1.5 text-xs' : 'p-4 sm:p-5 rounded-2xl space-y-4'
               } bg-[#ffffff] border border-orange-200 shadow-md animate-fade-in text-[#431407]`}
             >
-              <div className="flex items-center justify-between border-b border-orange-100 pb-2">
+              <div className="flex items-center justify-between flex-wrap gap-1 border-b border-orange-100 pb-1">
                 <h2
                   className={`${
                     is15SheetExpanded ? 'text-xs' : 'text-sm'
-                  } font-black text-[#431407] flex items-center gap-1.5`}
+                  } font-black text-[#431407] flex items-center gap-1`}
                 >
                   <Users className={`${is15SheetExpanded ? 'w-3.5 h-3.5' : 'w-4 h-4'} text-orange-600`} />
-                  Jugadores y Cobros
+                  Jugadores
+                  <span className="text-[10px] font-bold text-orange-900/70">({sheet.players.length})</span>
                 </h2>
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1">
                   <button
                     type="button"
                     onClick={handleClearAllPaidStatus}
                     className="px-1.5 py-0.5 rounded-lg text-[9.5px] font-black bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-300 flex items-center gap-1 transition-all cursor-pointer shadow-2xs active:scale-95"
                     title="Desmarcar todos los números y jugadores como pagados"
                   >
-                    <span>Desmarcar Pagados</span>
+                    <span>Desmarcar</span>
                   </button>
                   <button
                     type="button"
@@ -3873,14 +3874,11 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
                     <RotateCcw className="w-2.5 h-2.5 text-amber-700" />
                     <span>Mismos</span>
                   </button>
-                  <span className="text-[10px] font-bold text-orange-900/70">
-                    {sheet.players.length} jug.
-                  </span>
                 </div>
               </div>
 
               {/* Players List with Active Selection and Financial Breakdown */}
-              <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+              <div className="space-y-1 max-h-64 overflow-y-auto pr-0.5">
                 {sheet.players.length === 0 ? (
                   <div className="p-4 rounded-xl bg-[#fffaf5] border border-dashed border-orange-300 text-center space-y-1.5">
                     <Users className="w-6 h-6 text-orange-400 mx-auto" />
@@ -3915,7 +3913,7 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
                       <div
                         key={player.id}
                         onClick={() => setSelectedPlayerId(player.id)}
-                        className={`p-2 rounded-xl cursor-pointer transition-all border ${
+                        className={`px-1.5 py-1 rounded-lg cursor-pointer transition-all border ${
                           isSelected
                             ? 'bg-orange-100/90 border-orange-400 shadow-xs ring-2 ring-orange-400/50'
                             : 'bg-[#fffaf5] border-orange-200 hover:bg-orange-50'
@@ -4024,7 +4022,7 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
                         </div>
 
                         {/* Financial & Multiplier breakdown */}
-                        <div className="mt-1 flex items-center justify-between text-[10px] text-orange-950 pt-1 border-t border-orange-200/60">
+                        <div className="mt-0.5 flex items-center justify-between text-[9.5px] text-orange-950 pt-0.5 border-t border-orange-200/60">
                           <div className="text-orange-900/70 font-semibold truncate mr-1">
                             {count} c.
                             {Object.keys(mults).length > 0 && (
@@ -4100,7 +4098,7 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
                       } font-black text-orange-950 uppercase tracking-wider flex items-center gap-1`}
                     >
                       <Palette className="w-3 h-3 text-orange-600" />
-                      <span>Fondo ({BG_PALETTE_COLORS.length} colores vivos):</span>
+                      <span>Fondo</span>
                     </span>
                     <span
                       className="w-4 h-4 rounded-full border border-black/30 shadow-2xs"
@@ -4111,9 +4109,9 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
                   <div
                     className={`grid ${
                       is15SheetExpanded
-                        ? 'grid-cols-6 gap-1 p-1 rounded-lg'
+                        ? 'grid-cols-8 gap-1 p-1 rounded-lg justify-items-center'
                         : 'grid-cols-11 gap-1.5 p-2 rounded-xl'
-                    } bg-orange-50/70 border border-orange-200/90 max-h-28 overflow-y-auto scrollbar-thin`}
+                    } bg-orange-50/70 border border-orange-200/90 max-h-24 overflow-y-auto scrollbar-thin`}
                   >
                     {BG_PALETTE_COLORS.map((c, idx) => (
                       <button
@@ -4163,7 +4161,7 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
                       } font-black text-purple-950 uppercase tracking-wider flex items-center gap-1`}
                     >
                       <Type className="w-3 h-3 text-purple-600" />
-                      <span>Letras ({FLUORESCENT_TEXT_COLORS.length} fosforescentes):</span>
+                      <span>Letras</span>
                     </span>
                     <span
                       className="w-4 h-4 rounded-full border border-black/30 shadow-2xs"
@@ -4174,9 +4172,9 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
                   <div
                     className={`grid ${
                       is15SheetExpanded
-                        ? 'grid-cols-6 gap-1 p-1 rounded-lg'
+                        ? 'grid-cols-8 gap-1 p-1 rounded-lg justify-items-center'
                         : 'grid-cols-10 gap-1.5 p-2 rounded-xl'
-                    } bg-purple-50/70 border border-purple-200/90 max-h-28 overflow-y-auto scrollbar-thin`}
+                    } bg-purple-50/70 border border-purple-200/90 max-h-24 overflow-y-auto scrollbar-thin`}
                   >
                     {FLUORESCENT_TEXT_COLORS.map((c, idx) => (
                       <button
