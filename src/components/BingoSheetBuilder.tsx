@@ -2515,6 +2515,21 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
     }
   }, [onSaveCurrentGame, sheet, playerSummaryList, customSeqEntries, notify]);
 
+  // Alto real de cada fila de la planilla 75: los números de las casillas crecen con la fila
+  const rows75Ref = useRef<HTMLDivElement | null>(null);
+  const [row75Px, setRow75Px] = useState<number>(28);
+  useEffect(() => {
+    const el = rows75Ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const rowsCount = Math.max(1, sheet.totalRows || 15);
+    const measure = () => setRow75Px(el.clientHeight / rowsCount);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [sheet.totalRows, selectedSheetType]);
+  const cellNumberPx = Math.round(Math.min(42, Math.max(12, row75Px * 0.58)));
+
   // Planilla 90 nueva: pantalla independiente (no comparte nada visual con la Planilla 75).
   // (El "as" evita que TypeScript dé por hecho el tipo en el resto del archivo.)
   if ((selectedSheetType as SheetViewType) === 'traditional-90') {
@@ -4311,7 +4326,7 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
             id="bingo-sheet-print"
             className={`printable-sheet relative overflow-hidden bg-white text-black rounded-xl shadow-2xl border-[3px] border-black transition-all ${
               is15SheetExpanded
-                ? 'w-full max-w-[1280px] h-full max-h-full flex flex-col min-h-0 p-2 sm:p-2.5'
+                ? 'w-full max-w-[1280px] h-full max-h-full flex flex-col min-h-0 p-1 sm:p-1.5'
                 : 'w-full p-2.5 sm:p-3.5 shadow-xl'
             }`}
             style={{
@@ -4565,7 +4580,7 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
               </div>
 
               {/* Grid Rows (1 to totalRows) */}
-              <div className={`flex flex-col divide-y-2 divide-black ${is15SheetExpanded ? 'flex-1 min-h-0' : ''}`}>
+              <div ref={rows75Ref} className={`flex flex-col divide-y-2 divide-black ${is15SheetExpanded ? 'flex-1 min-h-0' : ''}`}>
                 {Array.from({ length: sheet.totalRows }).map((_, rIdx) => {
                   const rowNumber = rIdx + 1;
                   const isBingoActive = gameObjectives ? gameObjectives.bingo : (sheet.bingoEnabled !== false);
@@ -4789,7 +4804,10 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                               }
                             >
                               {isCellPaid ? (
-                                <span className="h-[calc(100%-3px)] min-w-[17px] sm:min-w-[18px] px-0.5 rounded-xs border-[2px] border-red-600 flex items-center justify-center font-black font-sans text-[11px] sm:text-[12px] md:text-[13px] text-red-600 leading-none bg-red-50/95 shadow-2xs">
+                                <span
+                                  className="h-[calc(100%-3px)] min-w-[17px] sm:min-w-[18px] px-0.5 rounded-xs border-[2px] border-red-600 flex items-center justify-center font-black font-sans text-[11px] sm:text-[12px] md:text-[13px] text-red-600 leading-none bg-red-50/95 shadow-2xs"
+                                  style={{ fontSize: `${Math.round(cellNumberPx * 0.92)}px` }}
+                                >
                                   {rowNumber}
                                 </span>
                               ) : (
@@ -4798,6 +4816,7 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                                   style={{
                                     fontWeight: 900,
                                     WebkitTextStroke: '0.45px black',
+                                    fontSize: `${cellNumberPx}px`,
                                   }}
                                 >
                                   {rowNumber}
@@ -4879,7 +4898,7 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                     {/* Header 1: NOMBRE */}
                     <div
                       className={`${
-                        is15SheetExpanded ? 'h-[clamp(26px,4.8vh,54px)]' : 'h-[28px]'
+                        is15SheetExpanded ? 'h-[clamp(23px,3.75vh,47.5px)]' : 'h-[28px]'
                       } bg-[#d8b4fe] text-purple-950 font-black text-[clamp(9px,1.6vh,16px)] uppercase tracking-tight flex items-center justify-center border-b border-black`}
                     >
                       NOMBRE
@@ -4887,7 +4906,7 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                     {/* Header 2: GANO */}
                     <div
                       className={`${
-                        is15SheetExpanded ? 'h-[clamp(24px,4.4vh,50px)]' : 'h-[26px]'
+                        is15SheetExpanded ? 'h-[clamp(23px,3.75vh,47.5px)]' : 'h-[26px]'
                       } bg-[#fde047] text-amber-950 font-black text-[clamp(9px,1.6vh,16px)] uppercase tracking-tight flex items-center justify-center border-b border-black`}
                     >
                       GANO
@@ -4895,7 +4914,7 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                     {/* Header 3: DEBE */}
                     <div
                       className={`${
-                        is15SheetExpanded ? 'h-[clamp(24px,4.4vh,50px)]' : 'h-[26px]'
+                        is15SheetExpanded ? 'h-[clamp(23px,3.75vh,47.5px)]' : 'h-[26px]'
                       } bg-[#fef08a] text-amber-950 font-black text-[clamp(9px,1.6vh,16px)] uppercase tracking-tight flex items-center justify-center border-b border-black`}
                     >
                       DEBE
@@ -4903,7 +4922,7 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                     {/* Header 4: TOTAL */}
                     <div
                       className={`${
-                        is15SheetExpanded ? 'h-[clamp(24px,4.4vh,50px)]' : 'h-[26px]'
+                        is15SheetExpanded ? 'h-[clamp(23px,3.75vh,47.5px)]' : 'h-[26px]'
                       } bg-[#facc15] text-amber-950 font-black text-[clamp(9px,1.6vh,16px)] uppercase tracking-tight flex items-center justify-center`}
                     >
                       TOTAL
@@ -4913,7 +4932,7 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                   {/* Right Player Columns (One column per registered player, independent of top sheet columns) */}
                   <div className="flex-1 flex min-w-0">
                     {playerSummaryList.length === 0 ? (
-                      <div className={`flex-1 flex items-center justify-center ${is15SheetExpanded ? 'h-[clamp(100px,18vh,204px)] text-[clamp(10px,1.6vh,16px)]' : 'h-[106px] text-xs'} px-3 text-slate-400 italic font-bold uppercase bg-white`}>
+                      <div className={`flex-1 flex items-center justify-center ${is15SheetExpanded ? 'h-[clamp(92px,15vh,190px)] text-[clamp(10px,1.6vh,16px)]' : 'h-[106px] text-xs'} px-3 text-slate-400 italic font-bold uppercase bg-white`}>
                         <span>+ Agrega jugadores para ver saldos</span>
                       </div>
                     ) : (
@@ -4930,7 +4949,7 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                             <div
                               onClick={() => setSelectedPlayerId(p.id)}
                               className={`${
-                                is15SheetExpanded ? 'h-[clamp(26px,4.8vh,54px)]' : 'h-[28px]'
+                                is15SheetExpanded ? 'h-[clamp(23px,3.75vh,47.5px)]' : 'h-[28px]'
                               } px-0.5 sm:px-1 flex items-center justify-center overflow-hidden font-black uppercase cursor-pointer hover:opacity-90 border-b border-black transition-opacity`}
                               style={{
                                 backgroundColor: p.color ? `${p.color}dd` : '#f3e8ff',
@@ -5004,11 +5023,11 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                                 setManualDebeStr(p.debe.toString());
                               }}
                               className={`${
-                                is15SheetExpanded ? 'h-[clamp(24px,4.4vh,50px)]' : 'h-[26px]'
+                                is15SheetExpanded ? 'h-[clamp(23px,3.75vh,47.5px)]' : 'h-[26px]'
                               } px-1 flex items-center justify-center gap-1 overflow-hidden leading-none font-black tabular-nums text-[12px] sm:text-[13px] tracking-tight border-b border-black cursor-pointer hover:bg-yellow-100 transition-colors relative group/ganocell ${
                                 p.totalGano > 0 ? 'text-emerald-950 bg-emerald-100/90' : 'text-black bg-[#fefce8]'
                               }`}
-                              style={{ fontSize: `clamp(13px, ${(2.7 * cellFontSizeScale / 100).toFixed(2)}vh, 36px)` }}
+                              style={{ fontSize: `clamp(14px, ${(2.7 * cellFontSizeScale / 100).toFixed(2)}vh, 32px)` }}
                               title={`${p.name.toUpperCase()} - Ganado Acumulado: $${p.previousWon.toFixed(2)}${
                                 p.currentWon > 0
                                   ? ` + Esta Partida: $${p.currentWon.toFixed(2)}${
@@ -5052,11 +5071,11 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                                 setManualDebeStr(p.debe.toString());
                               }}
                               className={`${
-                                is15SheetExpanded ? 'h-[clamp(24px,4.4vh,50px)]' : 'h-[26px]'
+                                is15SheetExpanded ? 'h-[clamp(23px,3.75vh,47.5px)]' : 'h-[26px]'
                               } px-0.5 sm:px-1 flex items-center justify-center overflow-hidden leading-none font-black tabular-nums text-[12px] sm:text-[13px] tracking-tight border-b border-black cursor-pointer hover:bg-yellow-100 transition-colors ${
                                 p.debe > 0 ? 'text-rose-950 bg-rose-100/80' : 'text-black bg-[#fefce8]'
                               }`}
-                              style={{ fontSize: `clamp(13px, ${(2.7 * cellFontSizeScale / 100).toFixed(2)}vh, 36px)` }}
+                              style={{ fontSize: `clamp(14px, ${(2.7 * cellFontSizeScale / 100).toFixed(2)}vh, 32px)` }}
                               title={`${p.name.toUpperCase()} debe $${p.debe.toFixed(2)}${
                                 p.previousDebt > 0 ? ` (Deuda anterior: $${p.previousDebt.toFixed(2)})` : ''
                               }. Clic para abonar o liquidar.`}
@@ -5079,7 +5098,7 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                                 setManualDebeStr(p.debe.toString());
                               }}
                               className={`${
-                                is15SheetExpanded ? 'h-[clamp(24px,4.4vh,50px)]' : 'h-[26px]'
+                                is15SheetExpanded ? 'h-[clamp(23px,3.75vh,47.5px)]' : 'h-[26px]'
                               } px-0.5 sm:px-1 flex items-center justify-center overflow-hidden leading-none font-black tabular-nums text-[12px] sm:text-[13.5px] tracking-tight cursor-pointer hover:opacity-90 transition-opacity relative group/totcell ${
                                 isNegative
                                   ? 'text-red-950 bg-red-200/95'
@@ -5087,7 +5106,7 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                                   ? 'text-emerald-950 bg-emerald-200/95'
                                   : 'text-black bg-amber-100/90'
                               }`}
-                              style={{ fontSize: `clamp(13px, ${(2.7 * cellFontSizeScale / 100).toFixed(2)}vh, 36px)` }}
+                              style={{ fontSize: `clamp(14px, ${(2.7 * cellFontSizeScale / 100).toFixed(2)}vh, 32px)` }}
                               title={`Saldo final de ${p.name.toUpperCase()}: Ganó $${p.totalGano.toFixed(2)} - Debe $${p.debe.toFixed(2)} = $${p.total.toFixed(2)}. Clic para ajustar o reiniciar saldo a $0.`}
                             >
                               <span className="font-black drop-shadow-2xs" style={{ WebkitTextStroke: '0.9px currentColor', letterSpacing: '0.02em' }}>
