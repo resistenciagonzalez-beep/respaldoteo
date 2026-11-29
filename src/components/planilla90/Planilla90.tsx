@@ -26,7 +26,8 @@ import {
   Undo,
 } from 'lucide-react';
 import type { AppUser, Ball, BingoSheetData, BingoSheetPlayer, PlayerSummarySnapshotItem } from '../../types';
-import { VIBRANT_PLAYER_COLORS, getContrastTextColor } from '../../utils/playerColors';
+import { getContrastTextColor } from '../../utils/playerColors';
+import { PLANILLA90_PLAYER_COLORS } from './planilla90Colors';
 import { sanitizePlayerName } from '../../utils/security';
 import { executeMismosReconstruction } from '../../utils/mismosEngine';
 import {
@@ -169,6 +170,8 @@ export const Planilla90: React.FC<Planilla90Props> = ({
   const [toast, setToast] = useState<string | null>(null);
   // Aviso de confirmación dentro de la app (no usa los avisos del navegador, que sacan de pantalla completa)
   const [confirmState, setConfirmState] = useState<ConfirmState | null>(null);
+  // Ajuste manual del saldo de un jugador (GANO / DEBE), igual que en la Planilla 75
+  const [balanceEdit, setBalanceEdit] = useState<{ id: string; name: string; gano: string; debe: string } | null>(null);
   const askConfirm = (c: ConfirmState) => setConfirmState(c);
   const [isSaving, setIsSaving] = useState(false);
   const undoStack = useRef<BingoSheetData[]>([]);
@@ -424,7 +427,9 @@ export const Planilla90: React.FC<Planilla90Props> = ({
       return;
     }
     const used = new Set(players.map((p) => p.color.toLowerCase()));
-    const spec = VIBRANT_PLAYER_COLORS.find((c) => !used.has(c.hex.toLowerCase())) || VIBRANT_PLAYER_COLORS[players.length % VIBRANT_PLAYER_COLORS.length];
+    const spec =
+      PLANILLA90_PLAYER_COLORS.find((c) => !used.has(c.hex.toLowerCase())) ||
+      PLANILLA90_PLAYER_COLORS[players.length % PLANILLA90_PLAYER_COLORS.length];
     // Si se eligió un color en la paleta del panel, se usa ese; si no, el siguiente libre
     const color = chosenColor || spec.hex;
     const player: BingoSheetPlayer = {
@@ -582,6 +587,57 @@ export const Planilla90: React.FC<Planilla90Props> = ({
     notify(`${s.name}: saldo en $0.`);
   };
 
+  /** Tocar GANO / DEBE / TOTAL en la barra: abre el ajuste manual con los montos actuales. */
+  const openBalanceEdit = (id: string) => {
+    const s = summaries.find((x) => x.id === id);
+    if (!s) return;
+    setBalanceEdit({ id: s.id, name: s.name, gano: s.totalGano.toFixed(2), debe: s.debe.toFixed(2) });
+  };
+
+  const parseAmount = (raw: string): number => {
+    const v = parseFloat(raw.replace(',', '.').trim());
+    return Number.isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : 0;
+  };
+
+  /**
+   * Guarda el saldo escrito a mano. GANO y DEBE quedan exactamente en esos montos.
+   * Si DEBE queda en $0, sus casillas se marcan pagadas (amarillo). Si juega más casillas
+   * después, esas nuevas se suman al DEBE escrito.
+   */
+  const handleSaveBalance = () => {
+    if (!balanceEdit) return;
+    const s = summaries.find((x) => x.id === balanceEdit.id);
+    if (!s) {
+      setBalanceEdit(null);
+      return;
+    }
+    const gano = parseAmount(balanceEdit.gano);
+    const debe = parseAmount(balanceEdit.debe);
+    const key = getPlayerKey(s.id, s.name);
+    // Lo que deben las casillas sin pagar de esta partida (DEBE = deuda anterior + esto)
+    const unpaidNow = Math.round((s.debe - (balances.debt[key] || 0)) * 100) / 100;
+    if (debe <= 0) {
+      update((prev) => ({
+        ...prev,
+        columns: prev.columns.map((col) => ({
+          ...col,
+          cells: col.cells.map((c) => ((c.playerId || c.playerName) && getPlayerKey(c.playerId, c.playerName) === key ? { ...c, isPaid: true } : c)),
+        })),
+      }));
+    }
+    const debtBase = debe <= 0 ? 0 : Math.round((debe - Math.max(0, unpaidNow)) * 100) / 100;
+    setBalances((prev) => ({
+      won: { ...prev.won, [key]: gano },
+      debt: { ...prev.debt, [key]: debtBase },
+      offsets: { ...prev.offsets, [key]: (prev.offsets[key] || 0) + s.currentWon },
+    }));
+    setBalanceEdit(null);
+    const total = gano - debe;
+    notify(
+      `Saldo de ${s.name}: ganó $${gano.toFixed(2)}, debe $${debe.toFixed(2)}, total ${total < 0 ? '-' : ''}$${Math.abs(total).toFixed(2)}.`
+    );
+  };
+
   // ---------- Guardar ----------
   const handleSave = async () => {
     if (!onSaveCurrentGame || isSaving) return;
@@ -729,6 +785,7 @@ export const Planilla90: React.FC<Planilla90Props> = ({
                 onClearWon={handleClearWon}
                 onMarkPaid={handleMarkPaid}
                 onResetTotal={handleResetTotal}
+                onEditBalance={openBalanceEdit}
                 onHide={() => setBarOpen(false)}
               />
             </div>
@@ -829,6 +886,111 @@ export const Planilla90: React.FC<Planilla90Props> = ({
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {balanceEdit && (
+        <div
+          className="no-print fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4"
+          onClick={() => setBalanceEdit(null)}
+          role="dialog"
+          aria-modal="true"
+        >
+          <form
+            className="w-full max-w-sm rounded-2xl border-[3px] border-black bg-[#fffaf5] p-4 shadow-2xl space-y-3"
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleSaveBalance();
+            }}
+          >
+            <h3 className="text-lg font-black text-orange-950 uppercase truncate">Ajustar saldo: {balanceEdit.name}</h3>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="p-2 rounded-xl border-2 border-emerald-300 bg-emerald-50 space-y-1">
+                <label className="block text-xs font-black text-emerald-950">GANÓ ($)</label>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  autoFocus
+                  value={balanceEdit.gano}
+                  onChange={(e) => setBalanceEdit((b) => (b ? { ...b, gano: e.target.value } : b))}
+                  onFocus={(e) => e.target.select()}
+                  className="w-full px-2 py-1.5 rounded-lg border-2 border-emerald-300 bg-white text-center text-lg font-black focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+                <button
+                  type="button"
+                  onClick={() => setBalanceEdit((b) => (b ? { ...b, gano: '0' } : b))}
+                  className="w-full py-0.5 rounded border border-emerald-300 bg-white text-[11px] font-black text-emerald-900 cursor-pointer hover:bg-emerald-100"
+                >
+                  Poner $0
+                </button>
+              </div>
+              <div className="p-2 rounded-xl border-2 border-rose-300 bg-rose-50 space-y-1">
+                <label className="block text-xs font-black text-rose-950">DEBE ($)</label>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={balanceEdit.debe}
+                  onChange={(e) => setBalanceEdit((b) => (b ? { ...b, debe: e.target.value } : b))}
+                  onFocus={(e) => e.target.select()}
+                  className="w-full px-2 py-1.5 rounded-lg border-2 border-rose-300 bg-white text-center text-lg font-black focus:outline-none focus:ring-2 focus:ring-rose-500"
+                />
+                <div className="flex flex-wrap gap-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setBalanceEdit((b) => (b ? { ...b, debe: '0' } : b))}
+                    className="px-1.5 py-0.5 rounded border border-emerald-300 bg-emerald-100 text-[11px] font-black text-emerald-900 cursor-pointer hover:bg-emerald-200"
+                    title="Pagó todo lo que debía"
+                  >
+                    Pagó todo
+                  </button>
+                  {[1, 2, 5, 10].map((amt) =>
+                    parseAmount(balanceEdit.debe) > 0 ? (
+                      <button
+                        key={amt}
+                        type="button"
+                        onClick={() =>
+                          setBalanceEdit((b) => (b ? { ...b, debe: Math.max(0, parseAmount(b.debe) - amt).toFixed(2) } : b))
+                        }
+                        className="px-1 py-0.5 rounded border border-rose-200 bg-white text-[11px] font-black text-rose-900 cursor-pointer hover:bg-rose-100"
+                        title={`Abonó $${amt}`}
+                      >
+                        -${amt}
+                      </button>
+                    ) : null
+                  )}
+                </div>
+              </div>
+            </div>
+            {(() => {
+              const net = parseAmount(balanceEdit.gano) - parseAmount(balanceEdit.debe);
+              return (
+                <div
+                  className={`flex items-center justify-between px-3 py-2 rounded-xl border-2 font-black ${
+                    net > 0 ? 'bg-emerald-100 border-emerald-300 text-emerald-950' : net < 0 ? 'bg-red-100 border-red-300 text-red-950' : 'bg-slate-100 border-slate-300 text-slate-800'
+                  }`}
+                >
+                  <span className="text-sm">TOTAL</span>
+                  <span className="text-lg">{net > 0 ? `+$${net.toFixed(2)}` : net < 0 ? `-$${Math.abs(net).toFixed(2)}` : '$0.00'}</span>
+                </div>
+              );
+            })()}
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setBalanceEdit(null)}
+                className="px-3 py-1.5 rounded-lg border-2 border-slate-300 bg-white text-sm font-black text-slate-800 cursor-pointer hover:bg-slate-50"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                className="px-3 py-1.5 rounded-lg border-2 border-emerald-700 bg-emerald-600 text-sm font-black text-white cursor-pointer hover:bg-emerald-700"
+              >
+                Guardar saldo
+              </button>
+            </div>
+          </form>
         </div>
       )}
 
