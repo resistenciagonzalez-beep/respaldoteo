@@ -3118,7 +3118,7 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
               </button>
             )}
             <button type="button" onClick={handlePrint} className={`${tb} bg-white text-orange-950 border-orange-300`} title="Imprimir o exportar como PDF">
-              <Printer className="w-3.5 h-3.5" /> Imprimir
+              <Printer className="w-3.5 h-3.5" />
             </button>
             <button
               type="button"
@@ -3126,30 +3126,38 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
               className={`${tb} bg-rose-100 text-rose-900 border-rose-300`}
               title="Vaciar todas las casillas del cartón"
             >
-              <Trash2 className="w-3.5 h-3.5" /> Vaciar
+              <Trash2 className="w-3.5 h-3.5" />
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                setSidebarTab('background');
-                setPanel75Open(true);
-              }}
-              className={`${tb} bg-purple-50 text-purple-950 border-purple-300`}
-              title="Personalizar fondo y opacidad del cartón"
-            >
-              <Palette className="w-3.5 h-3.5" /> Fondo
-            </button>
-            <button
-              type="button"
-              onClick={() => handleToggleTopAdjustmentBar(!isTopAdjustmentBarVisible)}
-              className={`${tb} ${isTopAdjustmentBarVisible ? onCls : offCls}`}
-              title="Mostrar u ocultar el ajuste del tamaño de letra"
-            >
-              <Type className="w-3.5 h-3.5" /> Letra {cellFontSizeScale}%
-            </button>
+            {/* Tamaño de letra de la planilla */}
+            <div className="flex-shrink-0 inline-flex items-center rounded-lg border border-orange-300 bg-white text-[11px] font-black text-orange-950 overflow-hidden">
+              <button
+                type="button"
+                onClick={() => handleCellFontSizeChange(cellFontSizeScale - 5)}
+                className="px-1.5 py-1 hover:bg-orange-100 cursor-pointer active:scale-95"
+                title="Letra más pequeña"
+              >
+                A−
+              </button>
+              <button
+                type="button"
+                onClick={() => handleCellFontSizeChange(100)}
+                className="px-1 py-1 border-x border-orange-200 hover:bg-orange-100 cursor-pointer tabular-nums"
+                title="Tamaño de letra (tocar para volver a 100%)"
+              >
+                {cellFontSizeScale}%
+              </button>
+              <button
+                type="button"
+                onClick={() => handleCellFontSizeChange(cellFontSizeScale + 5)}
+                className="px-1.5 py-1 hover:bg-orange-100 cursor-pointer active:scale-95"
+                title="Letra más grande"
+              >
+                A+
+              </button>
+            </div>
             {onOpenAdmin && (
               <button type="button" onClick={onOpenAdmin} className={`${tb} bg-slate-800 text-white border-slate-900`} title="Panel de Administrador (Gestión de Usuarios)">
-                <ShieldCheck className="w-3.5 h-3.5" /> Admin
+                <ShieldCheck className="w-3.5 h-3.5" />
               </button>
             )}
             {onToggleFullscreen && (
@@ -4299,129 +4307,6 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
             className={is15SheetExpanded ? 'w-full flex flex-col items-center flex-shrink-0 min-h-0' : 'contents'}
             style={is15SheetExpanded ? { height: '100%' } : undefined}
           >
-          {/* Manual Text Size Adjustment Bar & Results Quick Bar (Completely Hideable and Reopenable) */}
-          {isTopAdjustmentBarVisible ? (
-            <div className="no-print w-full max-w-[1280px] mb-2 px-3 py-1.5 rounded-xl bg-white border-2 border-orange-200/90 shadow-xs flex flex-wrap items-center justify-between gap-2 text-xs transition-all animate-fade-in">
-              <div className="flex items-center gap-2 flex-wrap">
-                {/* Indicador de Fuente */}
-                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-orange-100 text-orange-950 font-black text-xs border border-orange-300 shadow-2xs">
-                  <Type className="w-3.5 h-3.5 text-orange-700" />
-                  <span>Fuente: {cellFontSizeScale}%</span>
-                </div>
-
-                {/* Botón Resultados Anteriores (dentro de la barra superior) */}
-                <button
-                  type="button"
-                  onClick={handleShowPreviousGameResults}
-                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-amber-950 font-black text-xs border border-amber-600 shadow-2xs cursor-pointer active:scale-95 transition-all"
-                  title="Ver directamente los resultados y planilla de la partida anterior"
-                >
-                  <Trophy className="w-3.5 h-3.5 text-amber-950 fill-amber-950/20" />
-                  <span>Resultados Anteriores</span>
-                </button>
-
-                {/* Slider */}
-                <div className="flex items-center gap-1.5 bg-orange-50 px-2 py-0.5 rounded-lg border border-orange-200">
-                  <button
-                    type="button"
-                    onClick={() => handleCellFontSizeChange(cellFontSizeScale - 5)}
-                    className="w-5 h-5 rounded flex items-center justify-center font-black text-xs text-orange-800 hover:bg-orange-200 cursor-pointer active:scale-95"
-                    title="Reducir tamaño del texto (-5%)"
-                  >
-                    -
-                  </button>
-                  <input
-                    type="range"
-                    min="75"
-                    max="145"
-                    step="5"
-                    value={cellFontSizeScale}
-                    onChange={(e) => handleCellFontSizeChange(Number(e.target.value))}
-                    className="w-20 sm:w-32 accent-orange-500 cursor-pointer h-1.5 bg-orange-200 rounded-lg"
-                    title={`Ajuste manual de fuente: ${cellFontSizeScale}%`}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => handleCellFontSizeChange(cellFontSizeScale + 5)}
-                    className="w-5 h-5 rounded flex items-center justify-center font-black text-xs text-orange-800 hover:bg-orange-200 cursor-pointer active:scale-95"
-                    title="Aumentar tamaño del texto (+5%)"
-                  >
-                    +
-                  </button>
-                  <span className="font-black text-orange-950 font-mono text-[11px] min-w-[34px] text-center">
-                    {cellFontSizeScale}%
-                  </span>
-                  {cellFontSizeScale !== 100 && (
-                    <button
-                      type="button"
-                      onClick={() => handleCellFontSizeChange(100)}
-                      className="text-[9.5px] font-bold text-orange-600 hover:text-orange-900 underline ml-0.5 cursor-pointer"
-                      title="Restablecer tamaño normal (100%)"
-                    >
-                      Reset
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {/* Preajustes y Botón Ocultar Toda la Barra */}
-              <div className="flex items-center gap-1 sm:gap-1.5 text-[10px] font-black flex-wrap">
-                <span className="text-orange-900/60 font-semibold hidden sm:inline mr-0.5">Preajustes:</span>
-                <button
-                  type="button"
-                  onClick={() => handleCellFontSizeChange(85)}
-                  className={`px-2 py-0.5 rounded-md border transition-all cursor-pointer ${
-                    cellFontSizeScale === 85 ? 'bg-orange-500 text-white border-orange-600 shadow-2xs font-black' : 'bg-white hover:bg-orange-50 text-orange-950 border-orange-200'
-                  }`}
-                  title="85% (Compacto)"
-                >
-                  Compacto
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleCellFontSizeChange(100)}
-                  className={`px-2 py-0.5 rounded-md border transition-all cursor-pointer ${
-                    cellFontSizeScale === 100 ? 'bg-orange-500 text-white border-orange-600 shadow-2xs font-black' : 'bg-white hover:bg-orange-50 text-orange-950 border-orange-200'
-                  }`}
-                  title="100% (Normal)"
-                >
-                  Normal
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleCellFontSizeChange(115)}
-                  className={`px-2 py-0.5 rounded-md border transition-all cursor-pointer ${
-                    cellFontSizeScale === 115 ? 'bg-orange-500 text-white border-orange-600 shadow-2xs font-black' : 'bg-white hover:bg-orange-50 text-orange-950 border-orange-200'
-                  }`}
-                  title="115% (Grande)"
-                >
-                  Grande
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleCellFontSizeChange(130)}
-                  className={`px-2 py-0.5 rounded-md border transition-all cursor-pointer ${
-                    cellFontSizeScale === 130 ? 'bg-orange-500 text-white border-orange-600 shadow-2xs font-black' : 'bg-white hover:bg-orange-50 text-orange-950 border-orange-200'
-                  }`}
-                  title="130% (Extra Grande)"
-                >
-                  Extra
-                </button>
-
-                {/* Botón para Ocultar Toda la Barra Superior (incluyendo el botón de resultados) */}
-                <button
-                  type="button"
-                  onClick={() => handleToggleTopAdjustmentBar(false)}
-                  className="ml-1 sm:ml-2 px-2.5 py-1 rounded-lg bg-orange-100 hover:bg-rose-100 text-orange-950 hover:text-rose-900 border border-orange-300 hover:border-rose-300 font-black transition-all cursor-pointer flex items-center gap-1 active:scale-95 shadow-2xs"
-                  title="Ocultar toda esta barra superior (incluyendo el botón de resultados)"
-                >
-                  <EyeOff className="w-3.5 h-3.5 text-orange-700" />
-                  <span>Ocultar</span>
-                </button>
-              </div>
-            </div>
-          ) : null}
-
           {/* Paper Canvas */}
           <div
             id="bingo-sheet-print"
@@ -4631,17 +4516,15 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
                         style={{ containerType: 'inline-size' }}
                         title={`Columna ${multName} (X${mult}). Clic para alternar multiplicador.`}
                       >
-                        {/* Solo el multiplicador, grande y grueso: ocupa el ancho del cuadro (X1 ... X10) */}
+                        {/* Nombre del multiplicador como en la Planilla 90: SOLO, DOBLE, TRIPLE, CUARTA, QUINTA */}
                         <span
-                          className="text-xl sm:text-2xl md:text-3xl font-black text-black leading-none whitespace-nowrap"
+                          className="font-black text-black leading-none whitespace-nowrap"
                           style={{
-                            fontSize: mult >= 10 ? 'clamp(14px, 36cqw, 34px)' : 'clamp(16px, 48cqw, 36px)',
+                            fontSize: `clamp(12px, ${multName.length >= 6 ? 16 : 19}cqw, 34px)`,
                             fontWeight: 900,
-                            WebkitTextStroke: '1.2px black',
-                            letterSpacing: '-0.04em',
                           }}
                         >
-                          X{mult}
+                          {multName}
                         </span>
                       </button>
 
@@ -4994,43 +4877,35 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                       maxWidth: `${seqColWidth}px`,
                     }}
                   >
-                    <button
-                      type="button"
-                      onClick={() => setBar75Open(false)}
-                      className="no-print absolute top-0.5 right-0.5 z-10 px-1 rounded bg-yellow-300 text-black font-black leading-none cursor-pointer hover:bg-yellow-200 text-[9px] py-0.5"
-                      title="Ocultar la barra de ganadores"
-                    >
-                      ▼
-                    </button>
                     {/* Header 1: NOMBRE */}
                     <div
                       className={`${
-                        is15SheetExpanded ? 'h-[24px]' : 'h-[28px]'
-                      } bg-[#d8b4fe] text-purple-950 font-black text-[10px] sm:text-[11.5px] uppercase tracking-wider flex items-center justify-center border-b border-black`}
+                        is15SheetExpanded ? 'h-[clamp(26px,4.8vh,54px)]' : 'h-[28px]'
+                      } bg-[#d8b4fe] text-purple-950 font-black text-[clamp(9px,1.6vh,16px)] uppercase tracking-tight flex items-center justify-center border-b border-black`}
                     >
                       NOMBRE
                     </div>
                     {/* Header 2: GANO */}
                     <div
                       className={`${
-                        is15SheetExpanded ? 'h-[22px]' : 'h-[26px]'
-                      } bg-[#fde047] text-amber-950 font-black text-[10px] sm:text-[11.5px] uppercase tracking-wider flex items-center justify-center border-b border-black`}
+                        is15SheetExpanded ? 'h-[clamp(24px,4.4vh,50px)]' : 'h-[26px]'
+                      } bg-[#fde047] text-amber-950 font-black text-[clamp(9px,1.6vh,16px)] uppercase tracking-tight flex items-center justify-center border-b border-black`}
                     >
                       GANO
                     </div>
                     {/* Header 3: DEBE */}
                     <div
                       className={`${
-                        is15SheetExpanded ? 'h-[22px]' : 'h-[26px]'
-                      } bg-[#fef08a] text-amber-950 font-black text-[10px] sm:text-[11.5px] uppercase tracking-wider flex items-center justify-center border-b border-black`}
+                        is15SheetExpanded ? 'h-[clamp(24px,4.4vh,50px)]' : 'h-[26px]'
+                      } bg-[#fef08a] text-amber-950 font-black text-[clamp(9px,1.6vh,16px)] uppercase tracking-tight flex items-center justify-center border-b border-black`}
                     >
                       DEBE
                     </div>
                     {/* Header 4: TOTAL */}
                     <div
                       className={`${
-                        is15SheetExpanded ? 'h-[22px]' : 'h-[26px]'
-                      } bg-[#facc15] text-amber-950 font-black text-[10px] sm:text-[11.5px] uppercase tracking-wider flex items-center justify-center`}
+                        is15SheetExpanded ? 'h-[clamp(24px,4.4vh,50px)]' : 'h-[26px]'
+                      } bg-[#facc15] text-amber-950 font-black text-[clamp(9px,1.6vh,16px)] uppercase tracking-tight flex items-center justify-center`}
                     >
                       TOTAL
                     </div>
@@ -5039,7 +4914,7 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                   {/* Right Player Columns (One column per registered player, independent of top sheet columns) */}
                   <div className="flex-1 flex min-w-0">
                     {playerSummaryList.length === 0 ? (
-                      <div className={`flex-1 flex items-center justify-center ${is15SheetExpanded ? 'h-[90px] text-[10px]' : 'h-[106px] text-xs'} px-3 text-slate-400 italic font-bold uppercase bg-white`}>
+                      <div className={`flex-1 flex items-center justify-center ${is15SheetExpanded ? 'h-[clamp(100px,18vh,204px)] text-[clamp(10px,1.6vh,16px)]' : 'h-[106px] text-xs'} px-3 text-slate-400 italic font-bold uppercase bg-white`}>
                         <span>+ Agrega jugadores para ver saldos</span>
                       </div>
                     ) : (
@@ -5056,7 +4931,7 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                             <div
                               onClick={() => setSelectedPlayerId(p.id)}
                               className={`${
-                                is15SheetExpanded ? 'h-[24px]' : 'h-[28px]'
+                                is15SheetExpanded ? 'h-[clamp(26px,4.8vh,54px)]' : 'h-[28px]'
                               } px-0.5 sm:px-1 flex items-center justify-center overflow-hidden font-black uppercase cursor-pointer hover:opacity-90 border-b border-black transition-opacity`}
                               style={{
                                 backgroundColor: p.color ? `${p.color}dd` : '#f3e8ff',
@@ -5130,11 +5005,11 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                                 setManualDebeStr(p.debe.toString());
                               }}
                               className={`${
-                                is15SheetExpanded ? 'h-[22px]' : 'h-[26px]'
+                                is15SheetExpanded ? 'h-[clamp(24px,4.4vh,50px)]' : 'h-[26px]'
                               } px-1 flex items-center justify-center gap-1 overflow-hidden leading-none font-black tabular-nums text-[12px] sm:text-[13px] tracking-tight border-b border-black cursor-pointer hover:bg-yellow-100 transition-colors relative group/ganocell ${
                                 p.totalGano > 0 ? 'text-emerald-950 bg-emerald-100/90' : 'text-black bg-[#fefce8]'
                               }`}
-                              style={{ fontSize: `${Math.min((is15SheetExpanded ? 14.5 : 16.5) * (cellFontSizeScale / 100), is15SheetExpanded ? 18 : 22).toFixed(1)}px` }}
+                              style={{ fontSize: `clamp(13px, ${(2.7 * cellFontSizeScale / 100).toFixed(2)}vh, 36px)` }}
                               title={`${p.name.toUpperCase()} - Ganado Acumulado: $${p.previousWon.toFixed(2)}${
                                 p.currentWon > 0
                                   ? ` + Esta Partida: $${p.currentWon.toFixed(2)}${
@@ -5178,11 +5053,11 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                                 setManualDebeStr(p.debe.toString());
                               }}
                               className={`${
-                                is15SheetExpanded ? 'h-[22px]' : 'h-[26px]'
+                                is15SheetExpanded ? 'h-[clamp(24px,4.4vh,50px)]' : 'h-[26px]'
                               } px-0.5 sm:px-1 flex items-center justify-center overflow-hidden leading-none font-black tabular-nums text-[12px] sm:text-[13px] tracking-tight border-b border-black cursor-pointer hover:bg-yellow-100 transition-colors ${
                                 p.debe > 0 ? 'text-rose-950 bg-rose-100/80' : 'text-black bg-[#fefce8]'
                               }`}
-                              style={{ fontSize: `${Math.min((is15SheetExpanded ? 14.5 : 16.5) * (cellFontSizeScale / 100), is15SheetExpanded ? 18 : 22).toFixed(1)}px` }}
+                              style={{ fontSize: `clamp(13px, ${(2.7 * cellFontSizeScale / 100).toFixed(2)}vh, 36px)` }}
                               title={`${p.name.toUpperCase()} debe $${p.debe.toFixed(2)}${
                                 p.previousDebt > 0 ? ` (Deuda anterior: $${p.previousDebt.toFixed(2)})` : ''
                               }. Clic para abonar o liquidar.`}
@@ -5205,7 +5080,7 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                                 setManualDebeStr(p.debe.toString());
                               }}
                               className={`${
-                                is15SheetExpanded ? 'h-[22px]' : 'h-[26px]'
+                                is15SheetExpanded ? 'h-[clamp(24px,4.4vh,50px)]' : 'h-[26px]'
                               } px-0.5 sm:px-1 flex items-center justify-center overflow-hidden leading-none font-black tabular-nums text-[12px] sm:text-[13.5px] tracking-tight cursor-pointer hover:opacity-90 transition-opacity relative group/totcell ${
                                 isNegative
                                   ? 'text-red-950 bg-red-200/95'
@@ -5213,7 +5088,7 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                                   ? 'text-emerald-950 bg-emerald-200/95'
                                   : 'text-black bg-amber-100/90'
                               }`}
-                              style={{ fontSize: `${Math.min((is15SheetExpanded ? 14.5 : 16.5) * (cellFontSizeScale / 100), is15SheetExpanded ? 18 : 22).toFixed(1)}px` }}
+                              style={{ fontSize: `clamp(13px, ${(2.7 * cellFontSizeScale / 100).toFixed(2)}vh, 36px)` }}
                               title={`Saldo final de ${p.name.toUpperCase()}: Ganó $${p.totalGano.toFixed(2)} - Debe $${p.debe.toFixed(2)} = $${p.total.toFixed(2)}. Clic para ajustar o reiniciar saldo a $0.`}
                             >
                               <span className="font-black drop-shadow-2xs" style={{ WebkitTextStroke: '0.9px currentColor', letterSpacing: '0.02em' }}>
