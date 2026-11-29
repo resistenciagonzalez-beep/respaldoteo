@@ -21,7 +21,6 @@ import {
   Users,
   Grid,
   ArrowLeft,
-  FileSpreadsheet,
   Settings2,
   TrendingUp,
   Calculator,
@@ -38,9 +37,6 @@ import {
   Trophy,
   Table2,
   RotateCcw,
-  ChevronUp,
-  ChevronDown,
-  ChevronLeft,
   ChevronRight,
   Play,
   DollarSign,
@@ -151,6 +147,18 @@ interface BingoSheetBuilderProps {
 
 
 
+// Qué partes de la pantalla de la Planilla 75 están visibles (botones, panel, secuencia, ganadores)
+const UI75_STORAGE_KEY = 'bingo_planilla75_ui_v1';
+function readUi75Flag(key: string): boolean | null {
+  try {
+    const raw = safeGetItem(UI75_STORAGE_KEY);
+    const obj = raw ? JSON.parse(raw) : null;
+    return obj && typeof obj[key] === 'boolean' ? obj[key] : null;
+  } catch {
+    return null;
+  }
+}
+
 export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
   onBackToGame,
   currentUser,
@@ -210,13 +218,28 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
     return initialSheetType || 'multipliers-15';
   });
 
-  // Collapsible top navigation header for maximum vertical viewport space
-  const [areTopNavsHidden, setAreTopNavsHidden] = useState<boolean>(false);
-
-  // Amplified Fullscreen Sheet View for 15-row format (compact collapsible sidebar, horizontal sequence, and maximized sheet)
-  const [is15SheetExpanded, setIs15SheetExpanded] = useState<boolean>(false);
-  // When 15-row sheet is expanded, left panel can be collapsed and opened on demand
-  const [is15PanelCollapsed, setIs15PanelCollapsed] = useState<boolean>(false);
+  // Pantalla de la Planilla 75 (como la Planilla 90): la planilla ocupa toda la pantalla y
+  // la fila de botones, el panel (derecha), la secuencia y la barra de ganadores se pueden ocultar.
+  const [areTopNavsHidden, setAreTopNavsHidden] = useState<boolean>(() => readUi75Flag('toolbarHidden') ?? false);
+  // Siempre en modo "planilla grande" (las medidas internas de la planilla usan este modo)
+  const is15SheetExpanded = true;
+  const [panel75Open, setPanel75Open] = useState<boolean>(
+    () => readUi75Flag('panel') ?? (typeof window === 'undefined' || window.innerWidth >= 900)
+  );
+  const [seq75Open, setSeq75Open] = useState<boolean>(
+    () => readUi75Flag('seq') ?? (typeof window === 'undefined' || window.innerWidth >= 900)
+  );
+  const [bar75Open, setBar75Open] = useState<boolean>(() => readUi75Flag('bar') ?? true);
+  useEffect(() => {
+    try {
+      safeSetItem(
+        UI75_STORAGE_KEY,
+        JSON.stringify({ toolbarHidden: areTopNavsHidden, panel: panel75Open, seq: seq75Open, bar: bar75Open })
+      );
+    } catch {
+      /* sin espacio: no pasa nada */
+    }
+  }, [areTopNavsHidden, panel75Open, seq75Open, bar75Open]);
   // Toggle for top font size adjustment bar and results button above the sheet (can be completely hidden and reopened)
   const [isTopAdjustmentBarVisible, setIsTopAdjustmentBarVisible] = useState<boolean>(() => {
     try {
@@ -771,17 +794,6 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
     notify(`Saldo de "${editingPlayerBalance.name}" actualizado: Ganó $${finalGano.toFixed(2)}, Debe $${finalDebe.toFixed(2)}, Total: $${(finalGano - finalDebe).toFixed(2)}`);
     setEditingPlayerBalance(null);
   };
-
-  // Allow pressing Escape to exit expanded fullscreen sheet view in 15-row format
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && is15SheetExpanded) {
-        setIs15SheetExpanded(false);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [is15SheetExpanded]);
 
   // Keep selectedSheetType in sync if initialSheetType prop changes from outside (e.g. direct header buttons)
   useEffect(() => {
@@ -2528,8 +2540,9 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
 
   return (
     <div
-      className="min-h-screen flex flex-col font-sans selection:bg-orange-500 selection:text-white"
+      className="fixed inset-0 z-30 flex flex-col overflow-hidden font-sans selection:bg-orange-500 selection:text-white"
       style={{
+        height: '100dvh',
         backgroundColor: 'var(--bg-page, #fff7ed)',
         backgroundImage: 'var(--bg-page-gradient)',
         color: 'var(--text-primary, #431407)',
@@ -3031,298 +3044,180 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
         </div>
       )}
 
-            {/* Floating Restore Button when top navigation is hidden */}
-      {areTopNavsHidden && !is15SheetExpanded && (
-        <div className="no-print fixed top-2 left-3 z-50 animate-fade-in flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setAreTopNavsHidden(false)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/95 backdrop-blur-md text-orange-950 border border-orange-300 shadow-md text-xs font-black hover:bg-orange-50 transition-all cursor-pointer active:scale-95"
-            title="Mostrar cabecera superior y menú"
-          >
-            <ChevronDown className="w-3.5 h-3.5 text-orange-600" />
-            <span>Mostrar Menú</span>
-          </button>
-          <SyncStatusIndicator compact />
-        </div>
+      {/* Botón para volver a mostrar la fila de botones cuando está oculta */}
+      {areTopNavsHidden && (
+        <button
+          type="button"
+          onClick={() => setAreTopNavsHidden(false)}
+          className="no-print fixed top-1 z-40 px-2 py-0.5 rounded-md border-2 border-black bg-orange-500 text-white text-[10px] font-black shadow-lg opacity-60 hover:opacity-100 cursor-pointer"
+          style={{ right: (panel75Open ? 268 : 26) + (seq75Open ? 184 : 22) }}
+          title="Mostrar los botones de arriba"
+        >
+          ▼ BOTONES
+        </button>
       )}
 
-      {/* Top Navbar / Clean Navigation Header (Hidden when areTopNavsHidden is true) */}
-      {!areTopNavsHidden && (
-        <>
-          <header className="no-print sticky top-0 z-40 bg-[#fffaf5]/95 backdrop-blur-md border-b border-orange-200 px-4 sm:px-6 py-2.5 flex items-center justify-between shadow-xs">
-            <div className="flex items-center gap-2">
-              <button
-                onClick={onBackToGame}
-                className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-orange-100 hover:bg-orange-200 text-orange-950 text-xs font-bold transition-all border border-orange-300 active:scale-95 shadow-xs"
-                title="Regresar al Bolillero y Sorteador"
-              >
-                <ArrowLeft className="w-4 h-4 text-orange-700" />
-                <span>Volver al Bolillero</span>
-              </button>
-              <SyncStatusIndicator />
-            </div>
-
-            <div className="flex items-center gap-2">
-              <FileSpreadsheet className="w-4 h-4 text-orange-600" />
-              <span className="text-sm sm:text-base font-black tracking-tight text-[#431407]">
-                Planilla Oficial
-              </span>
-            </div>
-
-            <div className="flex items-center gap-1 sm:gap-2 flex-wrap justify-end">
-              {/* Admin Panel Button */}
-              {onOpenAdmin && (
-                <button
-                  type="button"
-                  onClick={onOpenAdmin}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-black transition-all active:scale-95 shadow-xs cursor-pointer"
-                  title="Panel de Administrador (Gestión de Usuarios)"
-                >
-                  <ShieldCheck className="w-3.5 h-3.5 text-amber-700" />
-                  <span className="hidden md:inline">Panel Admin</span>
-                </button>
-              )}
-
+      {/* Fila de botones compacta (se puede ocultar) */}
+      {!areTopNavsHidden && (() => {
+        const tb =
+          'inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-black border transition-all active:scale-95 cursor-pointer whitespace-nowrap flex-shrink-0';
+        const onCls = 'bg-orange-500 text-white border-orange-600';
+        const offCls = 'bg-white text-orange-950 border-orange-300';
+        return (
+          <div className="no-print flex-shrink-0 flex items-center gap-1 px-1 py-1 bg-[#fffaf5] border-b border-orange-200 overflow-x-auto">
+            <button type="button" onClick={onBackToGame} className={`${tb} bg-orange-100 text-orange-950 border-orange-300`} title="Regresar al Bolillero y Sorteador">
+              <ArrowLeft className="w-3.5 h-3.5" /> Bolillero
+            </button>
+            <SyncStatusIndicator compact />
+            {isAdmin && (
               <button
                 type="button"
-                onClick={() => setSidebarTab('background')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition-all active:scale-95 shadow-xs cursor-pointer ${
-                  sidebarTab === 'background'
-                    ? 'bg-purple-600 text-white border-purple-400 font-black'
-                    : 'bg-purple-50 hover:bg-purple-100 text-purple-950 border-purple-200'
-                }`}
-                title="Personalizar fondo y opacidad del cartón"
+                onClick={() => handleSelectSheetType('traditional-90')}
+                className={`${tb} bg-white text-orange-950 border-orange-300`}
+                title="Cambiar a la Planilla 90"
               >
-                <Palette className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Fondo</span>
+                <Table2 className="w-3.5 h-3.5" /> Planilla 90
               </button>
-
-              <button
-                type="button"
-                onClick={handlePrint}
-                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold transition-all active:scale-95 shadow-xs cursor-pointer"
-                title="Imprimir o exportar como PDF"
-              >
-                <Printer className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Imprimir</span>
-              </button>
-
-              <button
-                onClick={() => setShowClearConfirmModal(true)}
-                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-900 border border-rose-200 text-xs font-black transition-all active:scale-95 shadow-xs cursor-pointer"
-                title="Vaciar todas las casillas del cartón"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Vaciar Cartón</span>
-                <span className="sm:hidden">Vaciar</span>
-              </button>
-
-              {/* Ocultar Encabezado Button for maximizing vertical space */}
-              <button
-                type="button"
-                onClick={() => setAreTopNavsHidden(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-orange-100 hover:bg-orange-200 text-orange-950 border border-orange-300 text-xs font-black transition-all active:scale-95 shadow-xs cursor-pointer"
-                title="Ocultar cabecera superior para ganar espacio vertical y ver las planillas completas"
-              >
-                <ChevronUp className="w-3.5 h-3.5 text-orange-700" />
-                <span className="hidden sm:inline">Ocultar Encabezado</span>
-                <span className="sm:hidden">Ocultar</span>
-              </button>
-
-              {/* Botón Deshacer (al lado izquierdo de Partidas Guardadas, mismo tamaño) */}
-              <button
-                type="button"
-                onClick={handleUndo}
-                disabled={sheetUndoStack.length === 0}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black transition-all active:scale-95 shadow-xs border ${
-                  sheetUndoStack.length > 0
-                    ? 'bg-blue-600 hover:bg-blue-700 text-white border-blue-500 cursor-pointer shadow-sm'
-                    : 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed opacity-60'
-                }`}
-                title="Deshacer hasta 4 movimientos o acciones dentro de la planilla (Ctrl+Z)"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Deshacer</span>
-                <span className="sm:hidden">Deshacer</span>
-                {sheetUndoStack.length > 0 && (
-                  <span className="px-1.5 py-0.2 rounded-full bg-blue-800 text-white text-[10px] font-black">
-                    {sheetUndoStack.length}
-                  </span>
-                )}
-              </button>
-
-              {/* Botón Resultados (al lado izquierdo de Partidas Guardadas, mismo tamaño) */}
-              <button
-                type="button"
-                onClick={handleShowPreviousGameResults}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-amber-950 border border-amber-600 text-xs font-black transition-all active:scale-95 shadow-xs cursor-pointer"
-                title="Ver directamente los resultados y planilla completa de la partida anterior"
-              >
-                <Trophy className="w-3.5 h-3.5 text-amber-950 fill-amber-950/20" />
-                <span className="hidden sm:inline">Resultados</span>
-                <span className="sm:hidden">Resultados</span>
-              </button>
-
-              {/* Botón Minimizar y Expandir (al lado izquierdo de Partidas Guardadas, mismo tamaño) */}
-              <button
-                type="button"
-                onClick={() => {
-                  const next = !is15SheetExpanded;
-                  setIs15SheetExpanded(next);
-                  setIs15PanelCollapsed(next);
-                  notify(next ? 'Planilla expandida' : 'Vista normal restaurada');
-                }}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-black transition-all active:scale-95 shadow-xs cursor-pointer"
-                title={is15SheetExpanded ? 'Minimizar planilla (vista normal)' : 'Expandir planilla completa'}
-              >
-                {is15SheetExpanded ? (
-                  <>
-                    <Minimize2 className="w-3.5 h-3.5 text-amber-900" />
-                    <span className="hidden sm:inline">Minimizar</span>
-                    <span className="sm:hidden">Minimizar</span>
-                  </>
-                ) : (
-                  <>
-                    <Maximize2 className="w-3.5 h-3.5 text-amber-900" />
-                    <span className="hidden sm:inline">Expandir</span>
-                    <span className="sm:hidden">Expandir</span>
-                  </>
-                )}
-              </button>
-
-              {/* Partidas Guardadas Button */}
-              {onOpenSavedGamesGallery && (
-                <button
-                  type="button"
-                  onClick={onOpenSavedGamesGallery}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-black transition-all active:scale-95 shadow-xs cursor-pointer border border-amber-700"
-                  title="Abrir galería con todas las partidas guardadas, planillas e historial"
-                >
-                  <Layers className="w-3.5 h-3.5 text-yellow-200" />
-                  <span className="hidden sm:inline">Partidas Guardadas</span>
-                  <span className="sm:hidden">Partidas</span>
-                  {savedGamesCount !== undefined && savedGamesCount > 0 && (
-                    <span className="px-1.5 py-0.2 rounded-full bg-amber-950 text-yellow-300 text-[10px] font-black">
-                      {savedGamesCount}
-                    </span>
-                  )}
-                </button>
-              )}
-
-              {/* Nueva Partida */}
-              {onStartNewGame && (
-                <button
-                  type="button"
-                  onClick={onStartNewGame}
-                  className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black transition-all active:scale-95 shadow-xs cursor-pointer"
-                  title="Finalizar partida actual, archivar y comenzar nueva partida"
-                >
-                  <Play className="w-3.5 h-3.5 fill-white" />
-                  <span className="hidden sm:inline">Nueva Partida</span>
-                  <span className="sm:hidden">+ Nueva</span>
-                </button>
-              )}
-            </div>
-          </header>
-
-          {/* Planilla Format Switcher: Multiplicadores 1 al 15 vs Triples 90 (Solo Admin puede cambiar; Operadora tiene panel fijo) */}
-          <div className="no-print w-full max-w-[1550px] mx-auto px-3 sm:px-4 pt-3 flex items-center justify-between flex-wrap gap-2">
-            {isAdmin ? (
-              <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-orange-100/90 border border-orange-300 shadow-2xs">
-                <button
-                  type="button"
-                  onClick={() => handleSelectSheetType('multipliers-15')}
-                  className={`flex items-center gap-2 px-3 sm:px-4 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
-                    selectedSheetType === 'multipliers-15'
-                      ? 'bg-orange-500 text-white shadow-xs'
-                      : 'text-orange-950 hover:bg-orange-200/60'
-                  }`}
-                >
-                  <Grid className="w-3.5 h-3.5" />
-                  <span>Planilla Oficial (1 al 15 Multiplicadores)</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleSelectSheetType('traditional-90')}
-                  className={`flex items-center gap-2 px-3 sm:px-4 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
-                    selectedSheetType === 'traditional-90'
-                      ? 'bg-orange-500 text-white shadow-xs'
-                      : 'text-orange-950 hover:bg-orange-200/60'
-                  }`}
-                >
-                  <Table2 className="w-3.5 h-3.5" />
-                  <span>Planilla Triples 90 (Tablas 1 y 2 - Foto)</span>
-                  <span className="px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[9px] font-black uppercase tracking-wider">
-                    Nueva
-                  </span>
-                </button>
-              </div>
-            ) : (
-              <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-orange-100/90 border border-orange-300 shadow-2xs select-none">
-                {assignedMode === '90' ? (
-                  <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-black bg-orange-500 text-white shadow-xs">
-                    <Table2 className="w-3.5 h-3.5" />
-                    <span>Planilla Triples 90 (Panel Asignado)</span>
-                  </div>
-                ) : (
-                  <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-black bg-emerald-600 text-white shadow-xs">
-                    <Grid className="w-3.5 h-3.5" />
-                    <span>Planilla Oficial (1 al 15 Multiplicadores - Panel Asignado)</span>
-                  </div>
-                )}
-              </div>
             )}
-
-            <div className="text-xs font-bold text-orange-900/70 hidden md:block">
-              {selectedSheetType === 'traditional-90'
-                ? 'Formato Tradicional 90 Bolas: 30 Filas por Tabla (1-30, 31-60, 61-90)'
-                : 'Formato Oficial 15 Filas con Columnas X1, X2, X3, X4'}
-            </div>
+            <div className="flex-1" />
+            <button
+              type="button"
+              onClick={handleUndo}
+              disabled={sheetUndoStack.length === 0}
+              className={`${tb} bg-blue-600 text-white border-blue-700 disabled:bg-white disabled:text-slate-400 disabled:border-slate-300 disabled:cursor-not-allowed`}
+              title="Deshacer hasta 4 movimientos o acciones dentro de la planilla (Ctrl+Z)"
+            >
+              <RotateCcw className="w-3.5 h-3.5" /> Deshacer{sheetUndoStack.length > 0 ? ` (${sheetUndoStack.length})` : ''}
+            </button>
+            <button
+              type="button"
+              onClick={handleShowPreviousGameResults}
+              className={`${tb} bg-amber-500 text-amber-950 border-amber-600`}
+              title="Ver directamente los resultados y planilla completa de la partida anterior"
+            >
+              <Trophy className="w-3.5 h-3.5" /> Resultados
+            </button>
+            {onOpenSavedGamesGallery && (
+              <button
+                type="button"
+                onClick={onOpenSavedGamesGallery}
+                className={`${tb} bg-amber-600 text-white border-amber-700`}
+                title="Abrir galería con todas las partidas guardadas, planillas e historial"
+              >
+                <Layers className="w-3.5 h-3.5" /> Partidas{savedGamesCount ? ` (${savedGamesCount})` : ''}
+              </button>
+            )}
+            {onStartNewGame && (
+              <button
+                type="button"
+                onClick={onStartNewGame}
+                className={`${tb} bg-emerald-600 text-white border-emerald-700`}
+                title="Finalizar partida actual, archivar y comenzar nueva partida"
+              >
+                <Play className="w-3.5 h-3.5 fill-white" /> Nueva
+              </button>
+            )}
+            <button type="button" onClick={handlePrint} className={`${tb} bg-white text-orange-950 border-orange-300`} title="Imprimir o exportar como PDF">
+              <Printer className="w-3.5 h-3.5" /> Imprimir
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowClearConfirmModal(true)}
+              className={`${tb} bg-rose-100 text-rose-900 border-rose-300`}
+              title="Vaciar todas las casillas del cartón"
+            >
+              <Trash2 className="w-3.5 h-3.5" /> Vaciar
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSidebarTab('background');
+                setPanel75Open(true);
+              }}
+              className={`${tb} bg-purple-50 text-purple-950 border-purple-300`}
+              title="Personalizar fondo y opacidad del cartón"
+            >
+              <Palette className="w-3.5 h-3.5" /> Fondo
+            </button>
+            <button
+              type="button"
+              onClick={() => handleToggleTopAdjustmentBar(!isTopAdjustmentBarVisible)}
+              className={`${tb} ${isTopAdjustmentBarVisible ? onCls : offCls}`}
+              title="Mostrar u ocultar el ajuste del tamaño de letra"
+            >
+              <Type className="w-3.5 h-3.5" /> Letra {cellFontSizeScale}%
+            </button>
+            {onOpenAdmin && (
+              <button type="button" onClick={onOpenAdmin} className={`${tb} bg-slate-800 text-white border-slate-900`} title="Panel de Administrador (Gestión de Usuarios)">
+                <ShieldCheck className="w-3.5 h-3.5" /> Admin
+              </button>
+            )}
+            {onToggleFullscreen && (
+              <button type="button" onClick={onToggleFullscreen} className={`${tb} bg-white text-slate-800 border-slate-300`} title="Pantalla completa">
+                {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setBar75Open((v) => !v)}
+              className={`${tb} ${bar75Open ? onCls : offCls}`}
+              title="Mostrar u ocultar la barra de ganadores"
+            >
+              <Coins className="w-3.5 h-3.5" /> Ganadores
+            </button>
+            <button
+              type="button"
+              onClick={() => setSeq75Open((v) => !v)}
+              className={`${tb} ${seq75Open ? onCls : offCls}`}
+              title="Mostrar u ocultar la secuencia"
+            >
+              <BookmarkCheck className="w-3.5 h-3.5" /> Secuencia
+            </button>
+            <button
+              type="button"
+              onClick={() => setPanel75Open((v) => !v)}
+              className={`${tb} ${panel75Open ? onCls : offCls}`}
+              title="Mostrar u ocultar el panel"
+            >
+              <Settings2 className="w-3.5 h-3.5" /> Panel
+            </button>
+            <button
+              type="button"
+              onClick={() => setAreTopNavsHidden(true)}
+              className={`${tb} bg-black text-yellow-300 border-black`}
+              title="Ocultar esta fila de botones"
+            >
+              <EyeOff className="w-3.5 h-3.5" /> Ocultar
+            </button>
           </div>
-        </>
-      )}
+        );
+      })()}
 
       {/* Main Content Area */}
       {selectedSheetType !== 'traditional-90' && (
         /* OFFICIAL 1-15 MULTIPLIERS FORMAT */
-        <div
-          className={`flex-1 w-full ${
-            is15SheetExpanded
-              ? 'fixed inset-0 z-40 bg-[#fffaf5] p-1.5 sm:p-2 flex flex-col overflow-hidden h-screen'
-              : 'max-w-[1550px] mx-auto p-3 sm:p-4 flex flex-col lg:flex-row gap-4 items-start justify-center'
-          }`}
-        >
-          <div
-            className={`w-full flex-1 flex ${
-              is15SheetExpanded
-                ? 'flex-row items-stretch gap-2 overflow-hidden min-h-0'
-                : 'flex-col lg:flex-row gap-4 items-start'
-            }`}
-          >
-          {/* Left Side: Controls & Configuration */}
-          {(!is15SheetExpanded || !is15PanelCollapsed) && (
+        <div className="flex-1 min-h-0 w-full flex flex-row items-stretch gap-1 p-1 overflow-hidden relative">
+          {/* Orden en pantalla: planilla (izquierda) · secuencia · panel (derecha) */}
+          <div className="contents">
+          {/* Panel (a la derecha, se puede ocultar) */}
+          {panel75Open && (
           <aside
-            className={`no-print ${
-              is15SheetExpanded
-                ? 'w-60 lg:w-64 h-full overflow-y-auto pr-0.5 gap-2.5 text-xs'
-                : 'w-full lg:w-80 gap-4'
-            } flex flex-col flex-shrink-0 transition-all`}
+            className="no-print order-3 w-60 lg:w-64 max-w-[85vw] h-full overflow-y-auto pr-0.5 gap-2 text-xs flex flex-col flex-shrink-0 transition-all max-[899px]:absolute max-[899px]:right-1 max-[899px]:top-1 max-[899px]:bottom-1 max-[899px]:z-30 max-[899px]:bg-[#fffaf5] max-[899px]:p-1 max-[899px]:rounded-xl max-[899px]:shadow-2xl"
           >
-            {/* Header bar with Ocultar button when expanded */}
+            {/* Encabezado del panel con la flechita para ocultarlo */}
             {is15SheetExpanded && (
-              <div className="flex items-center justify-between px-2.5 py-1.5 bg-orange-100/90 rounded-xl border border-orange-200 text-xs font-black text-orange-950">
+              <div className="flex items-center justify-between px-2.5 py-1 bg-orange-100/90 rounded-xl border border-orange-200 text-xs font-black text-orange-950">
                 <span className="flex items-center gap-1">
                   <Settings2 className="w-3.5 h-3.5 text-orange-600" />
-                  <span>Panel Control</span>
+                  <span>Panel</span>
                 </span>
                 <button
                   type="button"
-                  onClick={() => setIs15PanelCollapsed(true)}
+                  onClick={() => setPanel75Open(false)}
                   className="px-2 py-0.5 rounded-lg bg-white hover:bg-orange-200 text-orange-900 border border-orange-300 text-[10px] font-black flex items-center gap-0.5 cursor-pointer transition-all active:scale-95 shadow-2xs"
                   title="Ocultar panel (puedes volver a abrirlo en cualquier momento)"
                 >
-                  <ChevronLeft className="w-3.5 h-3.5 text-orange-700" />
+                  <ChevronRight className="w-3.5 h-3.5 text-orange-700" />
                   <span>Ocultar</span>
                 </button>
               </div>
@@ -4309,25 +4204,32 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
               </div>
             </div>
           </div>
+
+          {/* Color de la plataforma (antes estaba abajo de toda la pantalla) */}
+          {onSelectPlatformColor && platformColor && (
+            <div className="p-1.5 rounded-xl bg-white border border-orange-200 shadow-md">
+              <PlatformColorBar currentColor={platformColor} onSelectColor={onSelectPlatformColor} />
+            </div>
+          )}
         </aside>
         )}
 
-        {/* Floating button on the left to reopen Control Panel when collapsed */}
-        {is15SheetExpanded && is15PanelCollapsed && (
+        {/* Tira para volver a mostrar el panel */}
+        {!panel75Open && (
           <button
             type="button"
-            onClick={() => setIs15PanelCollapsed(false)}
-            className="no-print absolute top-3 left-3 z-50 flex items-center gap-1.5 px-3 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white shadow-2xl border border-orange-400 font-black text-xs cursor-pointer active:scale-95 transition-all animate-fade-in"
-            title="Abrir panel de control"
+            onClick={() => setPanel75Open(true)}
+            className="no-print order-3 flex-shrink-0 w-5 rounded-l-lg border-2 border-black bg-orange-500 text-white font-black text-[11px] cursor-pointer hover:bg-orange-600 flex items-center justify-center"
+            style={{ writingMode: 'vertical-rl' }}
+            title="Mostrar el panel"
           >
-            <ChevronRight className="w-4 h-4 text-amber-200" />
-            <span>Panel Control</span>
+            ◀ PANEL
           </button>
         )}
 
-        {/* Right Side: The Sheet */}
+        {/* La planilla (izquierda, ocupa todo el espacio disponible) */}
         <div
-          className={`flex-1 min-w-0 ${
+          className={`order-1 flex-1 min-w-0 ${
             is15SheetExpanded ? 'h-full flex flex-col justify-center items-center overflow-hidden min-h-0' : 'w-full'
           }`}
         >
@@ -4518,21 +4420,7 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
                 </button>
               </div>
             </div>
-          ) : (
-            /* Botón para Reabrir la Barra Superior de Ajuste */
-            <div className="no-print w-full max-w-[1280px] mb-1.5 flex items-center justify-end">
-              <button
-                type="button"
-                onClick={() => handleToggleTopAdjustmentBar(true)}
-                className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-white/95 hover:bg-orange-50 text-orange-950 border border-orange-300 text-xs font-black shadow-xs hover:shadow-sm active:scale-95 transition-all cursor-pointer"
-                title="Mostrar barra superior de ajuste de tamaño de fuente y herramientas"
-              >
-                <Type className="w-3.5 h-3.5 text-orange-700" />
-                <span>Ajuste de Fuente ({cellFontSizeScale}%)</span>
-                <ChevronDown className="w-3.5 h-3.5 text-orange-600" />
-              </button>
-            </div>
-          )}
+          ) : null}
 
           {/* Paper Canvas */}
           <div
@@ -5093,6 +4981,8 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
               </div>
 
               {/* BOTTOM SUMMARY ROWS: NOMBRE, GANO, DEBE, TOTAL (Independiente de las columnas de la planilla) */}
+              {/* La barra de ganadores se puede ocultar para que la planilla crezca */}
+              {bar75Open ? (
               <div className="border-t-[2.5px] border-black flex flex-col bg-slate-50 flex-shrink-0 select-none overflow-hidden">
                 <div className="flex w-full overflow-x-auto scrollbar-thin">
                   {/* Fixed Left Header Column (Matching width of SECUENCIA column in top grid!) */}
@@ -5104,6 +4994,14 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                       maxWidth: `${seqColWidth}px`,
                     }}
                   >
+                    <button
+                      type="button"
+                      onClick={() => setBar75Open(false)}
+                      className="no-print absolute top-0.5 right-0.5 z-10 px-1 rounded bg-yellow-300 text-black font-black leading-none cursor-pointer hover:bg-yellow-200 text-[9px] py-0.5"
+                      title="Ocultar la barra de ganadores"
+                    >
+                      ▼
+                    </button>
                     {/* Header 1: NOMBRE */}
                     <div
                       className={`${
@@ -5349,6 +5247,16 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                   </div>
                 </div>
               </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setBar75Open(true)}
+                  className="no-print flex-shrink-0 w-full py-0.5 border-t-[2.5px] border-black bg-black text-yellow-300 text-[11px] font-black tracking-wide cursor-pointer hover:bg-zinc-800"
+                  title="Mostrar la barra de ganadores"
+                >
+                  ▲ GANADORES
+                </button>
+              )}
             </div>
 
           </div>
@@ -5357,9 +5265,19 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
       </main>
       </div>
 
-      {/* Right Side: Vertical Sequence Bar (Slimmer sidebar on right side of sheet, only in unexpanded view) */}
-      {!is15SheetExpanded && (
-        <div className="no-print w-full lg:w-44 xl:w-48 flex-shrink-0 lg:sticky lg:top-16">
+      {/* Secuencia (entre la planilla y el panel, se puede ocultar) */}
+      {seq75Open ? (
+        <div className="no-print order-2 w-40 xl:w-44 flex-shrink-0 h-full min-h-0 flex flex-col gap-1 max-[899px]:absolute max-[899px]:left-1 max-[899px]:top-1 max-[899px]:bottom-1 max-[899px]:z-30 max-[899px]:bg-[#fffaf5] max-[899px]:p-1 max-[899px]:rounded-xl max-[899px]:shadow-2xl">
+          <button
+            type="button"
+            onClick={() => setSeq75Open(false)}
+            className="flex-shrink-0 flex items-center justify-between px-2 py-1 rounded-lg bg-orange-100/90 border border-orange-200 text-[11px] font-black text-orange-950 cursor-pointer hover:bg-orange-200"
+            title="Ocultar la secuencia"
+          >
+            <span>Secuencia</span>
+            <ChevronRight className="w-3.5 h-3.5 text-orange-700" />
+          </button>
+          <div className="flex-1 min-h-0 overflow-y-auto">
           <GameSequenceBar
             sequence={todayGameSequence}
             todaySavedGames={todaySavedGames}
@@ -5389,71 +5307,26 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
             onUndo={handleUndo}
             undoCount={sheetUndoStack.length}
             onShowPreviousGameResults={handleShowPreviousGameResults}
-            isExpanded={is15SheetExpanded}
-            onToggleExpand={() => {
-              const next = !is15SheetExpanded;
-              setIs15SheetExpanded(next);
-              setIs15PanelCollapsed(next);
-              notify(next ? 'Planilla expandida' : 'Vista normal restaurada');
-            }}
             isAdmin={currentUser?.role === 'admin'}
             onDeleteGameItem={(item) => {
               void deleteGamePermanently(item);
               notify(`Partida #${item.round} eliminada.`);
             }}
           />
+          </div>
         </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setSeq75Open(true)}
+          className="no-print order-2 flex-shrink-0 w-5 rounded-lg border-2 border-black bg-amber-400 text-amber-950 font-black text-[11px] cursor-pointer hover:bg-amber-300 flex items-center justify-center"
+          style={{ writingMode: 'vertical-rl' }}
+          title="Mostrar la secuencia"
+        >
+          ◀ SECUENCIA
+        </button>
       )}
       </div>
-
-      {/* BOTTOM: Horizontal Sequence Line when Sheet is Expanded */}
-      {is15SheetExpanded && (
-        <div className="no-print w-full pt-1.5 flex-shrink-0 z-30">
-          <GameSequenceBar
-            sequence={todayGameSequence}
-            todaySavedGames={todaySavedGames}
-            activeRowLeader={activeWinningRow}
-            onSelectRowLeader={(row) => {
-              setActiveWinningRow(row);
-              notify(`Fila #${row} seleccionada en la planilla.`);
-            }}
-            onOpenGameSnapshot={onOpenGameSnapshot}
-            onAddSequenceItem={onAddSequenceItem}
-            onClearSequence={() => {
-              setCustomSeqEntries({});
-              setActiveWinningRow(null);
-              setActiveTernaRow(null);
-              setActiveAmboRow(null);
-              setManualBingoBall(null);
-              setManualTernaBall(null);
-              setManualAmboBall(null);
-              if (onClearSequence) onClearSequence();
-              notify('Barra de secuencia vaciada correctamente.');
-            }}
-            onStartNewGame={onStartNewGame}
-            onOpenSavedGamesGallery={onOpenSavedGamesGallery}
-            savedGamesCount={savedGamesCount}
-            mode={mode}
-            orientation="horizontal"
-            compact={true}
-            onUndo={handleUndo}
-            undoCount={sheetUndoStack.length}
-            onShowPreviousGameResults={handleShowPreviousGameResults}
-            isExpanded={is15SheetExpanded}
-            onToggleExpand={() => {
-              const next = !is15SheetExpanded;
-              setIs15SheetExpanded(next);
-              setIs15PanelCollapsed(next);
-              notify(next ? 'Planilla expandida' : 'Vista normal restaurada');
-            }}
-            isAdmin={currentUser?.role === 'admin'}
-            onDeleteGameItem={(item) => {
-              void deleteGamePermanently(item);
-              notify(`Partida #${item.round} eliminada.`);
-            }}
-          />
-        </div>
-      )}
       </div>
       )}
 
@@ -5466,23 +5339,6 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
         />
       )}
 
-      {/* Selector de Color de Plataforma en la parte inferior de la pantalla */}
-      {onSelectPlatformColor && platformColor && !is15SheetExpanded && (
-        <div
-          className="no-print w-full px-2 sm:px-4 py-2 border-t mt-auto flex-shrink-0"
-          style={{
-            borderColor: 'var(--surface-border)',
-            backgroundColor: 'var(--surface-main)',
-          }}
-        >
-          <div className="max-w-7xl mx-auto">
-            <PlatformColorBar
-              currentColor={platformColor}
-              onSelectColor={onSelectPlatformColor}
-            />
-          </div>
-        </div>
-      )}
     </div>
   );
 };
