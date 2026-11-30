@@ -5102,7 +5102,7 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                         return (
                           <div
                             key={p.id}
-                            className="min-w-[80px] sm:min-w-[95px] flex-1 flex-shrink-0 flex flex-col border-r border-black text-center group/pcol overflow-hidden"
+                            className="min-w-[80px] sm:min-w-[95px] flex-[1_0_auto] flex flex-col border-r border-black text-center group/pcol overflow-hidden"
                           >
                             {/* Row 1: NOMBRE */}
                             <div
@@ -5113,6 +5113,8 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                               style={{
                                 backgroundColor: p.color ? `${p.color}dd` : '#f3e8ff',
                                 color: '#000000',
+                                // El nombre no ensancha la columna: el ancho lo deciden los saldos
+                                contain: 'inline-size',
                               }}
                               title={`${p.name.toUpperCase()}. Clic para pintar casillas con este jugador.`}
                             >
@@ -5212,7 +5214,7 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                                   className="no-print p-[0.1em] rounded bg-emerald-600 text-white hover:bg-emerald-700 active:scale-95 leading-none flex items-center justify-center shadow-sm transition-all cursor-pointer flex-shrink-0"
                                   title={`Marcar premio de ${p.name.toUpperCase()} como enviado/pagado (deja GANO en 0.00)`}
                                 >
-                                  <Check style={{ width: '0.6em', height: '0.6em' }} strokeWidth={4} />
+                                  <Check style={{ width: '0.48em', height: '0.48em' }} strokeWidth={4} />
                                 </button>
                               )}
                             </div>
@@ -5253,7 +5255,7 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                                   className="no-print ml-[0.2em] p-[0.1em] rounded bg-red-600 text-white hover:bg-red-700 active:scale-95 leading-none flex items-center justify-center shadow-sm transition-all cursor-pointer flex-shrink-0"
                                   title={`Marcar como pagado lo que debe ${p.name.toUpperCase()} (deja DEBE en 0.00)`}
                                 >
-                                  <Check style={{ width: '0.6em', height: '0.6em' }} strokeWidth={4} />
+                                  <Check style={{ width: '0.48em', height: '0.48em' }} strokeWidth={4} />
                                 </button>
                               )}
                             </div>
@@ -5299,7 +5301,7 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                                     handleResetIndividualPlayerBalance(p.id, p.name);
                                   }}
                                   className="no-print ml-[0.25em] px-[0.25em] py-[0.15em] rounded bg-black text-yellow-300 hover:bg-zinc-800 font-black tracking-tight leading-none flex items-center gap-[0.1em] shadow-sm flex-shrink-0 cursor-pointer active:scale-95"
-                                  style={{ fontSize: '0.42em' }}
+                                  style={{ fontSize: '0.36em' }}
                                   title={`Reiniciar saldo de ${p.name.toUpperCase()} a $0.00 (Marcar como pagado)`}
                                 >
                                   <RotateCcw style={{ width: '1em', height: '1em' }} />
