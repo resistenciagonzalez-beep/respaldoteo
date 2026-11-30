@@ -239,22 +239,6 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
       /* sin espacio: no pasa nada */
     }
   }, [areTopNavsHidden, panel75Open, bar75Open]);
-  // Toggle for top font size adjustment bar and results button above the sheet (can be completely hidden and reopened)
-  const [isTopAdjustmentBarVisible, setIsTopAdjustmentBarVisible] = useState<boolean>(() => {
-    try {
-      const saved = safeGetItem('bingo_top_adjust_bar_visible');
-      return saved !== null ? JSON.parse(saved) : true;
-    } catch (err) {
-      console.warn('Error reading bingo_top_adjust_bar_visible:', err);
-      return true;
-    }
-  });
-
-  const handleToggleTopAdjustmentBar = (visible: boolean) => {
-    setIsTopAdjustmentBarVisible(visible);
-    safeSetItem('bingo_top_adjust_bar_visible', JSON.stringify(visible));
-  };
-
   // Undo history stack for up to 4 moves / actions
   const [sheetUndoStack, setSheetUndoStack] = useState<BingoSheetColumn[][]>([]);
 
@@ -2167,17 +2151,24 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
       notify('Selecciona primero un jugador para llenar la columna.');
       return;
     }
+    pushUndoSnapshot();
     setSheet((prev) => {
       const newColumns = [...prev.columns];
       const targetCol = { ...newColumns[colIndex] };
-      targetCol.cells = targetCol.cells.map((cell) => ({
-        ...cell,
-        playerId: activePlayer.id,
-        playerName: activePlayer.name,
-        color: activePlayer.color,
-        textColor: activePlayer.textColor || '#000000',
-        isPaid: false,
-      }));
+      // Solo llena las casillas vacías: nunca le quita casillas a otro jugador
+      // (y las que ya eran de este jugador quedan como estaban, con su pago).
+      targetCol.cells = targetCol.cells.map((cell) =>
+        cell.playerId || cell.playerName
+          ? cell
+          : {
+              ...cell,
+              playerId: activePlayer.id,
+              playerName: activePlayer.name,
+              color: activePlayer.color,
+              textColor: activePlayer.textColor || '#000000',
+              isPaid: false,
+            }
+      );
       newColumns[colIndex] = targetCol;
       const updatedPlayers = prev.players.map((p) =>
         p.id === activePlayer.id || p.name.toLowerCase().trim() === activePlayer.name.toLowerCase().trim()
@@ -2186,7 +2177,7 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
       );
       return { ...prev, columns: newColumns, players: updatedPlayers };
     });
-    notify(`Columna ${sheet.columns[colIndex].title} asignada a ${activePlayer.name}`);
+    notify(`Casillas vacías de la columna ${colIndex + 1} asignadas a ${activePlayer.name}`);
   };
 
   // Toggle red divider line for a column
@@ -4614,12 +4605,9 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
                         </button>
                         <button
                           type="button"
-                          onClick={() => {
-                            pushUndoSnapshot();
-                            handleFillColumn(cIdx);
-                          }}
+                          onClick={() => handleFillColumn(cIdx)}
                           className="p-0.5 rounded bg-blue-600 text-white text-[8px] font-bold"
-                          title="Llenar columna completa con jugador activo"
+                          title="Llenar las casillas vacías de la columna con el jugador activo"
                         >
                           +
                         </button>
