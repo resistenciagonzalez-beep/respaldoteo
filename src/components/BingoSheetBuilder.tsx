@@ -229,6 +229,42 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
   // Ventanita flotante "Hoy" (secuencia y partidas guardadas del día), se abre con el botón de arriba
   const [seq75Open, setSeq75Open] = useState<boolean>(false);
   const [bar75Open, setBar75Open] = useState<boolean>(() => readUi75Flag('bar') ?? true);
+  // Tamaño individual del nombre de cada jugador en sus casillas (100 = normal) y tamaño de los números.
+  // Se ajustan desde el panel y se guardan en este aparato; no cambian nada de la partida ni de los saldos.
+  const [nameScales75, setNameScales75] = useState<Record<string, number>>(() => {
+    try {
+      const raw = safeGetItem('bingo_planilla75_name_scales_v1');
+      const obj = raw ? JSON.parse(raw) : null;
+      return obj && typeof obj === 'object' ? obj : {};
+    } catch {
+      return {};
+    }
+  });
+  const [numberScale75, setNumberScale75] = useState<number>(() => {
+    try {
+      const v = Number(safeGetItem('bingo_planilla75_number_scale_v1'));
+      return Number.isFinite(v) && v >= 50 && v <= 200 ? v : 100;
+    } catch {
+      return 100;
+    }
+  });
+  useEffect(() => {
+    try {
+      safeSetItem('bingo_planilla75_name_scales_v1', JSON.stringify(nameScales75));
+      safeSetItem('bingo_planilla75_number_scale_v1', String(numberScale75));
+    } catch {
+      /* sin espacio: no pasa nada */
+    }
+  }, [nameScales75, numberScale75]);
+  const getNameScale75 = (id?: string, name?: string): number =>
+    nameScales75[getCanonicalPlayerKey(id, name)] ?? 100;
+  const changeNameScale75 = (id: string, name: string, delta: number) => {
+    const key = getCanonicalPlayerKey(id, name);
+    setNameScales75((prev) => {
+      const next = Math.min(200, Math.max(50, (prev[key] ?? 100) + delta));
+      return { ...prev, [key]: next };
+    });
+  };
   useEffect(() => {
     try {
       safeSetItem(
@@ -2581,7 +2617,7 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
     observer.observe(el);
     return () => observer.disconnect();
   }, [sheet.totalRows, selectedSheetType]);
-  const cellNumberPx = Math.round(Math.min(42, Math.max(12, row75Px * 0.58)));
+  const cellNumberPx = Math.round(Math.min(42, Math.max(12, row75Px * 0.58)) * (numberScale75 / 100));
 
   // Planilla 90 nueva: pantalla independiente (no comparte nada visual con la Planilla 75).
   // (El "as" evita que TypeScript dé por hecho el tipo en el resto del archivo.)
@@ -3868,6 +3904,37 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
                 </div>
               </div>
 
+              {/* Tamaño de los números de las casillas */}
+              <div className="flex items-center justify-between gap-1 px-1.5 py-1 rounded-lg bg-orange-50 border border-orange-200 text-[10px] font-black text-orange-950">
+                <span>Tamaño de números</span>
+                <div className="inline-flex items-center rounded-md border border-orange-300 bg-white overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={() => setNumberScale75((v) => Math.max(50, v - 10))}
+                    className="px-1.5 py-0.5 hover:bg-orange-100 cursor-pointer active:scale-95"
+                    title="Números más pequeños"
+                  >
+                    −
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setNumberScale75(100)}
+                    className="px-1 py-0.5 border-x border-orange-200 tabular-nums hover:bg-orange-100 cursor-pointer"
+                    title="Volver al tamaño normal"
+                  >
+                    {numberScale75}%
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setNumberScale75((v) => Math.min(200, v + 10))}
+                    className="px-1.5 py-0.5 hover:bg-orange-100 cursor-pointer active:scale-95"
+                    title="Números más grandes"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+
               {/* Players List with Active Selection and Financial Breakdown */}
               <div className="space-y-1 max-h-64 overflow-y-auto pr-0.5">
                 {sheet.players.length === 0 ? (
@@ -3939,6 +4006,37 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
 
                           {/* Compact Action Buttons that never overflow */}
                           <div className="flex items-center gap-1 flex-shrink-0 flex-wrap justify-end">
+                            {/* Tamaño del nombre de este jugador en sus casillas */}
+                            <div
+                              className="inline-flex items-center rounded-md border border-orange-300 bg-white overflow-hidden text-[9px] font-black text-orange-950"
+                              onClick={(e) => e.stopPropagation()}
+                              title={`Tamaño del nombre de ${player.name} en la planilla`}
+                            >
+                              <button
+                                type="button"
+                                onClick={() => changeNameScale75(player.id, player.name, -10)}
+                                className="px-1 py-0.5 hover:bg-orange-100 cursor-pointer active:scale-95"
+                                title="Nombre más pequeño"
+                              >
+                                A−
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => changeNameScale75(player.id, player.name, 100 - getNameScale75(player.id, player.name))}
+                                className="px-0.5 py-0.5 border-x border-orange-200 tabular-nums hover:bg-orange-100 cursor-pointer"
+                                title="Volver al tamaño normal"
+                              >
+                                {getNameScale75(player.id, player.name)}%
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => changeNameScale75(player.id, player.name, 10)}
+                                className="px-1 py-0.5 hover:bg-orange-100 cursor-pointer active:scale-95"
+                                title="Nombre más grande"
+                              >
+                                A+
+                              </button>
+                            </div>
                             {/* Mismos Button: compact micro-pill */}
                             <button
                               type="button"
@@ -4895,6 +4993,7 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                                   <CellFitName
                                     text={cell.playerName || ''}
                                     scalePercent={cellFontSizeScale}
+                                    extraScale={getNameScale75(cell.playerId, cell.playerName) / 100}
                                     style={adaptiveStyle.style}
                                   />
                                 );
