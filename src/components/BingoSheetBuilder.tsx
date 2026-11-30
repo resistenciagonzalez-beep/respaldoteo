@@ -3286,7 +3286,7 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
           {/* Panel (a la derecha, se puede ocultar) */}
           {panel75Open && (
           <aside
-            className="no-print order-3 w-[224px] max-w-[85vw] h-full overflow-y-auto pr-0.5 gap-1.5 text-xs flex flex-col flex-shrink-0 transition-all max-[899px]:absolute max-[899px]:right-1 max-[899px]:top-1 max-[899px]:bottom-1 max-[899px]:z-30 max-[899px]:bg-[#fffaf5] max-[899px]:p-1 max-[899px]:rounded-xl max-[899px]:shadow-2xl"
+            className="no-print order-3 w-[224px] max-w-[85vw] h-full overflow-y-auto overflow-x-hidden pr-0.5 gap-1.5 text-xs flex flex-col flex-shrink-0 transition-all max-[899px]:absolute max-[899px]:right-1 max-[899px]:top-1 max-[899px]:bottom-1 max-[899px]:z-30 max-[899px]:bg-[#fffaf5] max-[899px]:p-1 max-[899px]:rounded-xl max-[899px]:shadow-2xl"
           >
             {/* Encabezado del panel con la flechita para ocultarlo */}
             {is15SheetExpanded && (
@@ -3443,7 +3443,7 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
                   const multName =
                     mult === 1 ? 'SOLO' : mult === 2 ? 'DOBLE' : mult === 3 ? 'TRIPLE' : mult === 4 ? 'CUARTA' : mult === 5 ? 'QUINTA' : `X${mult}`;
                   const stepBtn =
-                    'w-5 h-5 rounded-md bg-white border border-orange-300 text-orange-950 font-black text-xs leading-none flex items-center justify-center hover:bg-orange-100 active:scale-95 disabled:opacity-30 cursor-pointer';
+                    'w-5 h-5 flex-shrink-0 rounded-md bg-white border border-orange-300 text-orange-950 font-black text-xs leading-none flex items-center justify-center hover:bg-orange-100 active:scale-95 disabled:opacity-30 cursor-pointer';
 
                   return (
                     <div
@@ -3452,7 +3452,7 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
                         col.hasRedDividerRight ? 'bg-red-50 border-red-300' : 'bg-[#fffaf5] border-orange-200'
                       }`}
                     >
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-0.5 min-w-0">
                         <span className="w-5 h-5 rounded-md bg-orange-200 border border-orange-300 flex items-center justify-center text-[10px] font-black text-orange-950 flex-shrink-0">
                           {cIdx + 1}
                         </span>
@@ -3466,7 +3466,7 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
                           −
                         </button>
                         <span
-                          className={`min-w-[3.4rem] text-center px-1 py-0.5 rounded-md text-[10.5px] font-black ${
+                          className={`min-w-[2.9rem] text-center px-0.5 py-0.5 rounded-md text-[10px] font-black ${
                             mult >= 2 ? 'bg-[#facc15] text-black' : 'bg-white text-black border border-orange-200'
                           }`}
                           title={`Columna ${cIdx + 1}: X${mult}`}
@@ -3486,7 +3486,7 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
                         <button
                           type="button"
                           onClick={() => handleFillColumn(cIdx)}
-                          className="px-1.5 py-0.5 rounded bg-orange-500 hover:bg-orange-600 text-white text-[9.5px] font-bold shadow-xs active:scale-95"
+                          className="px-1 py-0.5 rounded bg-orange-500 hover:bg-orange-600 text-white text-[9px] font-bold shadow-xs active:scale-95"
                           title="Llenar columna con jugador seleccionado"
                         >
                           Llenar
