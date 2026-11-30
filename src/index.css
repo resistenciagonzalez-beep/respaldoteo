@@ -470,6 +470,24 @@ body {
   background: rgba(148, 163, 184, 0.45);
 }
 
+/* Barrita de scroll horizontal de la barra de ganadores: rojo oscuro para que se vea bien */
+.scroll-rojo {
+  scrollbar-color: #7f1d1d rgba(127, 29, 29, 0.12);
+}
+.scroll-rojo::-webkit-scrollbar {
+  height: 10px;
+}
+.scroll-rojo::-webkit-scrollbar-track {
+  background: rgba(127, 29, 29, 0.12);
+}
+.scroll-rojo::-webkit-scrollbar-thumb {
+  background: #7f1d1d;
+  border-radius: 9999px;
+}
+.scroll-rojo::-webkit-scrollbar-thumb:hover {
+  background: #991b1b;
+}
+
 /* ============================================================
    BINGO COLUMN & NUMBER FORMAT STYLES (CLEAN & HIGH CONTRAST)
    ============================================================ */
