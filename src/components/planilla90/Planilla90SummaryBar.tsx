@@ -78,7 +78,7 @@ export const Planilla90SummaryBar: React.FC<Planilla90SummaryBarProps> = ({
           </button>
         )}
       </div>
-      <div className="flex-1 min-w-0 overflow-x-auto">
+      <div className="flex-1 min-w-0 overflow-x-auto scroll-rojo">
         {summaries.length === 0 ? (
           <div className="h-full flex items-center px-3 font-bold text-slate-500" style={{ fontSize: '0.8em' }}>
             Aún no hay jugadores en la planilla.

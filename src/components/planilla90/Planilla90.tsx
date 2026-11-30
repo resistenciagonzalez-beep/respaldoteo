@@ -693,6 +693,15 @@ export const Planilla90: React.FC<Planilla90Props> = ({
             <Grid className="w-3.5 h-3.5" /> Planilla 75
           </button>
         )}
+        {/* Jugador que se está anotando: va en la barra de botones para no tapar el título ni los ganadores */}
+        {activePlayer && (
+          <span
+            className="flex-shrink-0 px-2 py-0.5 rounded-full border-2 border-black font-black text-[11px] whitespace-nowrap"
+            style={{ backgroundColor: activePlayer.color, color: activePlayer.textColor || getContrastTextColor(activePlayer.color) }}
+          >
+            Asignando: {activePlayer.name}
+          </span>
+        )}
         <div className="flex-1" />
         <button type="button" onClick={() => runMismos()} className={`${tb} bg-blue-600 text-white border-blue-700`} title="Mismas casillas de la partida anterior para todos">
           <Copy className="w-3.5 h-3.5" /> Mismos
@@ -866,14 +875,6 @@ export const Planilla90: React.FC<Planilla90Props> = ({
           </div>
         )}
 
-        {activePlayer && (
-          <div
-            className="no-print absolute left-1/2 -translate-x-1/2 top-1 z-20 px-3 py-1 rounded-full border-2 border-black font-black text-sm shadow-lg pointer-events-none"
-            style={{ backgroundColor: activePlayer.color, color: activePlayer.textColor || getContrastTextColor(activePlayer.color) }}
-          >
-            Asignando: {activePlayer.name}
-          </div>
-        )}
       </div>
 
       {confirmState && (

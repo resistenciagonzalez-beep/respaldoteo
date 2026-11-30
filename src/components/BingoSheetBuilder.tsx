@@ -5046,7 +5046,7 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
               {/* La barra de ganadores se puede ocultar para que la planilla crezca */}
               {bar75Open ? (
               <div className="border-t-[2.5px] border-black flex flex-col bg-slate-50 flex-shrink-0 select-none overflow-hidden">
-                <div className="flex w-full overflow-x-auto scrollbar-thin">
+                <div className="flex w-full overflow-x-auto scroll-rojo">
                   {/* Fixed Left Header Column (Matching width of SECUENCIA column in top grid!) */}
                   <div
                     className="flex-shrink-0 sticky left-0 z-20 bg-slate-100 border-r-[2.5px] border-black flex flex-col select-none"
@@ -5092,7 +5092,7 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
 
                   {/* Right Player Columns (One column per registered player, independent of top sheet columns) */}
                   {/* Con muchos jugadores no se achican: se corre de lado (scroll horizontal) para ver a los demás */}
-                  <div className="flex-1 flex min-w-0 overflow-x-auto">
+                  <div className="flex-1 flex min-w-0 overflow-x-auto scroll-rojo">
                     {playerSummaryList.length === 0 ? (
                       <div className={`flex-1 flex items-center justify-center ${is15SheetExpanded ? 'h-[clamp(92px,15vh,190px)] text-[clamp(10px,1.6vh,16px)]' : 'h-[106px] text-xs'} px-3 text-slate-400 italic font-bold uppercase bg-white`}>
                         <span>+ Agrega jugadores para ver saldos</span>
