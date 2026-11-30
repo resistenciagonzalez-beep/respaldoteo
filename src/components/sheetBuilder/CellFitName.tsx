@@ -99,7 +99,9 @@ export const CellFitName: React.FC<{
   style: React.CSSProperties;
   /** Proporción del alto que usa el nombre a 100% (por defecto 0.74) */
   heightRatio?: number;
-}> = ({ text, scalePercent, style, heightRatio = 0.74 }) => {
+  /** Tamaño extra solo para este nombre (1 = normal) */
+  extraScale?: number;
+}> = ({ text, scalePercent, style, heightRatio = 0.74, extraScale = 1 }) => {
   const boxRef = useRef<HTMLDivElement | null>(null);
   const [fit, setFit] = useState<CellFitState | null>(null);
   const upper = text.toUpperCase().trim();
@@ -116,7 +118,8 @@ export const CellFitName: React.FC<{
       ctx.font = `900 100px ${family}`;
       // ancho por cada px de fuente (con margen por el contorno que lo hace más grueso)
       const widthPerPx = (t: string) => (ctx.measureText(t).width / 100) * 1.06;
-      const scale = Math.max(0.75, Math.min(1.45, scalePercent / 100));
+      // extraScale: tamaño propio del jugador (ajustado desde el panel); nunca pasa del alto de la casilla
+      const scale = Math.max(0.75, Math.min(1.45, scalePercent / 100)) * extraScale;
 
       // Calcula tamaño, angostado y recorte para un juego de renglones
       const solve = (lines: string[], lineW: number) => {
@@ -172,7 +175,7 @@ export const CellFitName: React.FC<{
       alive = false;
       unobserveCellFit(box);
     };
-  }, [upper, scalePercent, heightRatio]);
+  }, [upper, scalePercent, heightRatio, extraScale]);
 
   const px = fit?.px;
   // Contorno proporcional: todos los nombres (largos o cortos) se ven igual de gruesos
