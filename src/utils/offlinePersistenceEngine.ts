@@ -332,7 +332,27 @@ export async function putQueueTaskInIndexedDB(task: QueuedSaveTask): Promise<voi
       `putQueueTaskInIndexedDB(${task.gameId})`
     );
   } catch (err) {
-    console.warn('[IndexedDB] Error writing queue task:', err);
+    console.warn('[IndexedDB] Error writing queue task (se reintenta):', err);
+    // Segundo intento con más tiempo: la partida pendiente debe quedar guardada en el dispositivo
+    // aunque se cierre la app antes de subirla a la nube.
+    try {
+      await withTimeout(
+        (async () => {
+          const db = await openOfflineDatabase();
+          await new Promise<void>((resolve, reject) => {
+            const tx = db.transaction([STORE_QUEUE], 'readwrite');
+            tx.objectStore(STORE_QUEUE).put(JSON.parse(JSON.stringify(task)));
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+            tx.onabort = () => reject(tx.error);
+          });
+        })(),
+        8000,
+        `putQueueTaskInIndexedDB retry(${task.gameId})`
+      );
+    } catch (retryErr) {
+      console.warn('[IndexedDB] Error writing queue task:', retryErr);
+    }
   }
 }
 
@@ -359,6 +379,28 @@ export async function removeQueueTaskFromIndexedDB(gameId: string): Promise<void
   } catch (err) {
     console.warn('[IndexedDB] Error removing queue task:', err);
   }
+}
+
+/**
+ * Igual que getAllQueueTasksFromIndexedDB pero LANZA el error si no se pudo leer
+ * (para no confundir "no se pudo leer" con "no hay partidas pendientes").
+ */
+export async function getAllQueueTasksFromIndexedDBStrict(timeoutMs: number = 6000): Promise<QueuedSaveTask[]> {
+  const list = await withTimeout(
+    (async () => {
+      const db = await openOfflineDatabase();
+      return await new Promise<QueuedSaveTask[]>((resolve, reject) => {
+        const tx = db.transaction([STORE_QUEUE], 'readonly');
+        const store = tx.objectStore(STORE_QUEUE);
+        const req = store.getAll();
+        req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+        req.onerror = () => reject(req.error);
+      });
+    })(),
+    timeoutMs,
+    'getAllQueueTasksFromIndexedDBStrict'
+  );
+  return list.sort((a, b) => a.enqueuedAt - b.enqueuedAt);
 }
 
 /**
@@ -417,6 +459,43 @@ export async function recordDiagnosticSaveLog(entry: DiagnosticSaveLog): Promise
     );
   } catch {
     // Non-blocking diagnostic persistence
+  }
+}
+
+/**
+ * Deja solo los registros internos más recientes en el dispositivo (los demás se borran),
+ * para que no crezcan sin límite con el uso diario.
+ */
+export async function pruneDiagnosticLogsInIndexedDB(keep: number = 400): Promise<void> {
+  try {
+    await withTimeout(
+      (async () => {
+        const db = await openOfflineDatabase();
+        await new Promise<void>((resolve) => {
+          const tx = db.transaction([STORE_LOGS], 'readwrite');
+          const store = tx.objectStore(STORE_LOGS);
+          const req = store.getAllKeys();
+          req.onsuccess = () => {
+            const keys = (Array.isArray(req.result) ? req.result : []) as IDBValidKey[];
+            if (keys.length <= keep) return;
+            // Las claves llevan la hora ("log_<ms>_..."): se ordenan por hora y se borran las más viejas
+            const timeOf = (k: IDBValidKey) => {
+              const m = /_(\d{10,})_/.exec(String(k));
+              return m ? Number(m[1]) : 0;
+            };
+            const sorted = keys.slice().sort((a, b) => timeOf(a) - timeOf(b));
+            sorted.slice(0, keys.length - keep).forEach((k) => store.delete(k));
+          };
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+          tx.onabort = () => resolve();
+        });
+      })(),
+      10000,
+      'pruneDiagnosticLogsInIndexedDB'
+    );
+  } catch {
+    // No es crítico
   }
 }
 
