@@ -57,7 +57,7 @@ export const Planilla90SummaryBar: React.FC<Planilla90SummaryBarProps> = ({
   const labelCls = 'flex items-center px-2 font-black text-white bg-black border-b border-slate-600 last:border-b-0';
   const fontSize = compact ? 12 : 'clamp(14px, 2.7vh, 32px)';
   // Botoncitos proporcionales a la letra de la barra
-  const iconStyle: React.CSSProperties = { width: '0.6em', height: '0.6em' };
+  const iconStyle: React.CSSProperties = { width: '0.48em', height: '0.48em' };
 
   return (
     <div className="w-full border-[3px] border-t-0 border-black bg-white flex flex-shrink-0 overflow-hidden" style={{ fontSize }}>
@@ -90,8 +90,10 @@ export const Planilla90SummaryBar: React.FC<Planilla90SummaryBarProps> = ({
               // Líneas divisorias más marcadas para que se distinga bien cada casilla
               const cell =
                 'relative flex items-center justify-center gap-[0.2em] px-1 font-black tabular-nums border-b-2 border-slate-500 last:border-b-0 whitespace-nowrap';
-              // Montos centrados en su casilla: el botoncito va pegado a la derecha sin empujar el número
-              const amountCell = `${cell} !px-[0.95em]`;
+              // Montos centrados en su casilla: el botoncito va pegado a la derecha sin empujar el número.
+              // overflow-hidden: nada se sale de su casilla ni se monta sobre la del lado.
+              const amountCell = `${cell} overflow-hidden !px-[0.8em]`;
+              const totalCell = `${cell} overflow-hidden !px-[1em]`;
               const sideBtn = 'absolute right-[0.12em] top-1/2 -translate-y-1/2';
               const debePaid = p.debe <= 0 && (p.cellsCount ?? 0) > 0;
               // GANO / DEBE / TOTAL se pueden tocar para ajustar el saldo a mano
@@ -101,14 +103,19 @@ export const Planilla90SummaryBar: React.FC<Planilla90SummaryBarProps> = ({
               return (
                 <div
                   key={p.id}
-                  className={`grid grid-rows-4 flex-1 min-w-[5.6em] border-r-[3px] last:border-r-0 border-black ${
-                    selectedPlayerId === p.id ? 'ring-4 ring-inset ring-blue-500' : ''
-                  } ${winner ? 'bg-amber-50' : ''}`}
+                  className={`relative grid grid-rows-4 flex-[1_0_auto] min-w-[5.6em] border-r-[3px] last:border-r-0 border-black ${
+                    winner ? 'bg-amber-50' : ''
+                  }`}
                 >
+                  {/* Marco azul del jugador elegido: va encima de todo, parejo en los cuatro lados */}
+                  {selectedPlayerId === p.id && (
+                    <span className="pointer-events-none absolute inset-0 z-10 ring-4 ring-inset ring-blue-500" />
+                  )}
                   {/* NOMBRE + marcas de ganador */}
                   <div
-                    className={`${cell} uppercase ${onPlayerClick ? 'cursor-pointer hover:brightness-95' : ''}`}
-                    style={{ backgroundColor: p.color || '#e2e8f0', color: p.textColor || '#000' }}
+                    className={`${cell} overflow-hidden uppercase ${onPlayerClick ? 'cursor-pointer hover:brightness-95' : ''}`}
+                    // El nombre no ensancha la columna: el ancho lo deciden los saldos (cada columna cabe completa)
+                    style={{ backgroundColor: p.color || '#e2e8f0', color: p.textColor || '#000', contain: 'inline-size' }}
                     onClick={onPlayerClick ? () => onPlayerClick(p.id) : undefined}
                     title={onPlayerClick ? `${p.name}: tocar para seleccionarlo y pintar casillas` : p.name}
                   >
@@ -182,7 +189,7 @@ export const Planilla90SummaryBar: React.FC<Planilla90SummaryBarProps> = ({
 
                   {/* TOTAL */}
                   <div
-                    className={`${amountCell} ${editable} group/tot ${
+                    className={`${totalCell} ${editable} group/tot ${
                       p.total < 0 ? 'text-red-800 bg-red-100' : p.total > 0 ? 'text-emerald-900 bg-emerald-100' : 'text-black bg-amber-50'
                     }`}
                     onClick={openEdit}
@@ -197,7 +204,7 @@ export const Planilla90SummaryBar: React.FC<Planilla90SummaryBarProps> = ({
                           onResetTotal(p.id);
                         }}
                         className={`${miniBtn} ${sideBtn} bg-black text-yellow-300 hover:bg-zinc-800 px-[0.2em] py-[0.1em] gap-[0.1em]`}
-                        style={{ fontSize: '0.42em' }}
+                        style={{ fontSize: '0.36em' }}
                         title={`Dejar el saldo de ${p.name} en $0 (pagó y se le entregó todo)`}
                       >
                         <RotateCcw style={{ width: '1em', height: '1em' }} />
