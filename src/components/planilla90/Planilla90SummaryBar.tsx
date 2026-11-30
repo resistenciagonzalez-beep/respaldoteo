@@ -114,12 +114,12 @@ export const Planilla90SummaryBar: React.FC<Planilla90SummaryBarProps> = ({
                   {/* NOMBRE + marcas de ganador */}
                   <div
                     className={`${cell} overflow-hidden uppercase ${onPlayerClick ? 'cursor-pointer hover:brightness-95' : ''}`}
-                    // El nombre no ensancha la columna: el ancho lo deciden los saldos (cada columna cabe completa)
-                    style={{ backgroundColor: p.color || '#e2e8f0', color: p.textColor || '#000', contain: 'inline-size' }}
+                    // La columna toma el ancho del nombre completo (y nunca menos que el saldo)
+                    style={{ backgroundColor: p.color || '#e2e8f0', color: p.textColor || '#000' }}
                     onClick={onPlayerClick ? () => onPlayerClick(p.id) : undefined}
                     title={onPlayerClick ? `${p.name}: tocar para seleccionarlo y pintar casillas` : p.name}
                   >
-                    <span className="truncate">{p.name}</span>
+                    <span>{p.name}</span>
                     {p.isPfWinner && (
                       <span className="rounded border border-black bg-emerald-500 text-white px-[0.15em] leading-none" style={{ fontSize: '0.55em' }} title="Ganó P.F">
                         P.F
