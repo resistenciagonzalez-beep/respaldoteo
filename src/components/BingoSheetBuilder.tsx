@@ -4081,7 +4081,7 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
                                   e.stopPropagation();
                                   handleTogglePlayerPaid(player.id);
                                 }}
-                                className="px-1.5 py-0.5 rounded-md text-[9px] font-black tracking-tight transition-all flex items-center gap-0.5 shadow-2xs whitespace-nowrap bg-emerald-100 text-emerald-900 border border-emerald-300 hover:bg-emerald-200 cursor-pointer active:scale-95"
+                                className="px-1 py-px rounded text-[8px] font-black tracking-tight transition-all flex items-center gap-0.5 shadow-2xs whitespace-nowrap bg-emerald-100 text-emerald-900 border border-emerald-300 hover:bg-emerald-200 cursor-pointer active:scale-95"
                                 title="Pago Completo Confirmado. Clic para marcar como pendiente."
                               >
                                 <span>✓ Pagado ({paidCellsCount})</span>
@@ -4093,7 +4093,7 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
                                   e.stopPropagation();
                                   handleTogglePlayerPaid(player.id);
                                 }}
-                                className="px-1.5 py-0.5 rounded-md text-[9px] font-black tracking-tight transition-all flex items-center gap-0.5 shadow-2xs whitespace-nowrap bg-rose-100 text-rose-900 border border-rose-300 hover:bg-rose-200 cursor-pointer active:scale-95"
+                                className="px-1 py-px rounded text-[8px] font-black tracking-tight transition-all flex items-center gap-0.5 shadow-2xs whitespace-nowrap bg-rose-100 text-rose-900 border border-rose-300 hover:bg-rose-200 cursor-pointer active:scale-95"
                                 title="Pago Pendiente. Clic para marcar como Confirmado."
                               >
                                 <span>Pendiente</span>
