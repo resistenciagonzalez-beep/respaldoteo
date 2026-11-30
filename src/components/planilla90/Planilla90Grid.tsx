@@ -54,27 +54,42 @@ export const Planilla90Grid: React.FC<Planilla90GridProps> = ({
   onSeqChange,
   onNumberClick,
 }) => {
+  const rootRef = useRef<HTMLDivElement | null>(null);
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const [rowPx, setRowPx] = useState<number>(fill ? 24 : 22);
+  const [totalPx, setTotalPx] = useState<number>(0);
 
-  // Mide el alto real de cada fila para que números y nombres usen el tamaño más grande posible
+  // Mide el alto real de cada fila para que números y nombres usen el tamaño más grande posible.
+  // El encabezado toma su letra del alto TOTAL (no del de las filas): así no se empujan entre sí
+  // y la planilla no "vibra" al quedar rebotando entre dos tamaños.
   useLayoutEffect(() => {
     if (!fill) return;
+    const root = rootRef.current;
     const el = bodyRef.current;
-    if (!el) return;
-    const measure = () => setRowPx(Math.max(12, el.clientHeight / PLANILLA90_ROWS));
+    if (!root || !el) return;
+    const measure = () => {
+      const nextRow = Math.max(12, el.clientHeight / PLANILLA90_ROWS);
+      const nextTotal = root.clientHeight;
+      setRowPx((prev) => (Math.abs(prev - nextRow) < 0.05 ? prev : nextRow));
+      setTotalPx((prev) => (prev === nextTotal ? prev : nextTotal));
+    };
     measure();
     if (typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver(measure);
+    ro.observe(root);
     ro.observe(el);
     return () => ro.disconnect();
   }, [fill]);
 
   // Letra grande: casi todo el alto de la fila (máx. 46 px)
   const fontPx = Math.round(Math.min(46, Math.max(11, rowPx * 0.9)));
+  // Letra del encabezado: sale del alto total de la planilla (unas 32,5 filas contando el encabezado)
+  const headerFontPx =
+    fill && totalPx > 0 ? Math.round(Math.min(46, Math.max(11, (totalPx / 32.5) * 0.9))) : fontPx;
   const activeSeq = SEQ_FIELDS.filter((f) => (f.enabledKey === 'bingoEnabled' ? sheet.bingoEnabled !== false : Boolean(sheet[f.enabledKey])));
-  const seqWidth = `${Math.max(1, activeSeq.length) * 3}em`;
-  const gridCols = `${seqWidth} 7.8em repeat(${sheet.columns.length}, minmax(0, 1fr))`;
+  // Anchos en px (no en "em") para que encabezado y filas queden alineados aunque usen letra distinta
+  const seqWidth = `${Math.max(1, activeSeq.length) * 3 * fontPx}px`;
+  const gridCols = `${seqWidth} ${(7.8 * fontPx).toFixed(1)}px repeat(${sheet.columns.length}, minmax(0, 1fr))`;
   const entries = sheet.customSeqEntries || {};
   const marked = new Set(sheet.markedNumbers || []);
   const prizeOf = (field: Planilla90SeqField) =>
@@ -82,13 +97,14 @@ export const Planilla90Grid: React.FC<Planilla90GridProps> = ({
 
   return (
     <div
+      ref={rootRef}
       className={`w-full border-[3px] border-black bg-white flex flex-col select-none ${fill ? 'h-full min-h-0' : ''}`}
       style={{ fontSize: `${fontPx}px` }}
     >
       {/* Encabezados */}
       <div
         className="grid border-b-[3px] border-black bg-slate-100 text-center flex-shrink-0"
-        style={{ gridTemplateColumns: gridCols }}
+        style={{ gridTemplateColumns: gridCols, fontSize: `${headerFontPx}px` }}
       >
         <div className="flex flex-col border-r-[3px] border-black bg-[#facc15]">
           <div className="font-black text-black leading-none py-[0.15em]" style={{ fontSize: '0.62em' }}>
@@ -152,7 +168,8 @@ export const Planilla90Grid: React.FC<Planilla90GridProps> = ({
             <div
               key={row}
               className={`grid border-b-2 last:border-b-0 border-black ${fill ? 'flex-1 min-h-0' : ''}`}
-              style={{ gridTemplateColumns: gridCols, height: fill ? undefined : '22px' }}
+              // La fila mide exacto su alto: las casillas con jugador ya no tapan la línea de abajo
+              style={{ gridTemplateColumns: gridCols, gridTemplateRows: 'minmax(0, 1fr)', height: fill ? undefined : '22px' }}
             >
               {/* SECUENCIA: una casilla por partida */}
               <div
@@ -228,12 +245,13 @@ export const Planilla90Grid: React.FC<Planilla90GridProps> = ({
                 const name = cell?.playerName || '';
                 const hasPlayer = Boolean(cell?.playerId || cell?.playerName);
                 const len = Math.max(3, name.length);
+                // Línea de la fila ganadora: tonos más oscuros para que se vea bien
                 const winRing = isBingo
-                  ? 'inset 0 0 0 3px rgba(220,38,38,0.9)'
+                  ? 'inset 0 0 0 3px #991b1b'
                   : isAmbo
-                  ? 'inset 0 0 0 3px rgba(2,132,199,0.85)'
+                  ? 'inset 0 0 0 3px #075985'
                   : isPf
-                  ? 'inset 0 0 0 3px rgba(5,150,105,0.85)'
+                  ? 'inset 0 0 0 3px #065f46'
                   : undefined;
                 const cls = `relative flex items-center justify-start overflow-hidden border-r-2 last:border-r-0 border-black ${
                   col.hasRedDividerRight ? '!border-r-[4px] !border-r-red-600' : ''

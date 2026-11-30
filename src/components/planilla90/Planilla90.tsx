@@ -58,6 +58,7 @@ import {
 } from '../../utils/planilla90Storage';
 import { Planilla90Grid, type Planilla90SeqField } from './Planilla90Grid';
 import { Planilla90SummaryBar } from './Planilla90SummaryBar';
+import { Planilla90WinnersBanner } from './Planilla90WinnersBanner';
 import { Planilla90Panel, type Planilla90RateField, type Planilla90ToggleField } from './Planilla90Panel';
 import { SyncStatusIndicator } from '../SyncStatusIndicator';
 import { safeGetItem, safeSetItem } from '../../utils/safeStorage';
@@ -221,6 +222,12 @@ export const Planilla90: React.FC<Planilla90Props> = ({
     return rows;
   }, [sheet, autoBingoRow]);
   const summaries = useMemo(() => getPlanilla90Summaries(sheet, winningRows, balances), [sheet, winningRows, balances]);
+  // Barra roja de ganadores: se cierra con la X y vuelve a salir sola cuando cambian las filas ganadoras
+  const winKey = `${winningRows.pfRow}|${winningRows.amboRow}|${winningRows.bingoRow}`;
+  const [bannerClosedKey, setBannerClosedKey] = useState<string | null>(null);
+  const hasWinningRow = winningRows.pfRow !== null || winningRows.amboRow !== null || winningRows.bingoRow !== null;
+  const showWinnersBanner = hasWinningRow && bannerClosedKey !== winKey;
+  const activeSeqEntry = sheet.activeSeqSlot ? sheet.customSeqEntries?.[sheet.activeSeqSlot] : undefined;
   const summariesRef = useRef(summaries);
   summariesRef.current = summaries;
   const lines = getPlanilla90Lines(sheet);
@@ -747,7 +754,24 @@ export const Planilla90: React.FC<Planilla90Props> = ({
 
       {/* Planilla + panel */}
       <div className="flex-1 min-h-0 flex gap-1 p-1 relative">
-        <div className="flex-1 min-w-0 min-h-0 flex flex-col">
+        {/* Con la barra roja visible se puede bajar con scroll (la planilla no se encoge);
+            sin ella todo queda fijo en la pantalla, igual que en la Planilla 75. */}
+        <div className={`flex-1 min-w-0 min-h-0 flex flex-col ${showWinnersBanner ? 'overflow-y-auto' : 'overflow-hidden'}`}>
+          {showWinnersBanner && (
+            <div className="flex-shrink-0">
+              <Planilla90WinnersBanner
+                sheet={sheet}
+                winningRows={winningRows}
+                balls={{
+                  pf: activeSeqEntry?.pf,
+                  ambo: activeSeqEntry?.ambo,
+                  bingo: activeSeqEntry?.bingo,
+                }}
+                onClose={() => setBannerClosedKey(winKey)}
+              />
+            </div>
+          )}
+          <div className="flex-shrink-0 min-h-0 flex flex-col" style={{ height: '100%' }}>
           {/* Encabezado: premios a la izquierda y el título centrado en el resto */}
           <div className="flex-shrink-0 flex items-stretch border-[3px] border-b-0 border-black bg-white" style={{ fontSize: 'clamp(14px, 3.2vh, 38px)' }}>
             <div className="flex items-center gap-[0.5em] px-2 bg-[#facc15] font-black text-black whitespace-nowrap" style={{ fontSize: '0.8em' }}>
@@ -799,6 +823,7 @@ export const Planilla90: React.FC<Planilla90Props> = ({
               ▲ GANADORES
             </button>
           )}
+          </div>
         </div>
 
         {!panelOpen && (
