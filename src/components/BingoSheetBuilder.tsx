@@ -2618,11 +2618,11 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
     return () => observer.disconnect();
   }, [sheet.totalRows, selectedSheetType]);
   const cellNumberPx = Math.round(Math.min(42, Math.max(12, row75Px * 0.58)));
-  // Números de la SECUENCIA: siguen el tamaño general (A−/A+) y el "Tamaño de números" del panel
-  const seqNumberStyle: React.CSSProperties | undefined =
-    cellFontSizeScale !== 100 || numberScale75 !== 100
-      ? { fontSize: `${(14 * (cellFontSizeScale / 100) * (numberScale75 / 100)).toFixed(1)}px` }
-      : undefined;
+  // Números de la SECUENCIA: llenan bien su cuadrito (según el alto de la fila y el ancho del cuadrito)
+  // y siguen el tamaño general (A−/A+)
+  const seqNumberStyle: React.CSSProperties = {
+    fontSize: `min(${(Math.min(40, Math.max(12, row75Px * 0.62)) * (cellFontSizeScale / 100)).toFixed(1)}px, 46cqw)`,
+  };
 
   // Planilla 90 nueva: pantalla independiente (no comparte nada visual con la Planilla 75).
   // (El "as" evita que TypeScript dé por hecho el tipo en el resto del archivo.)
@@ -3909,10 +3909,10 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
                 </div>
               </div>
 
-              {/* Tamaño de los números de las casillas */}
+              {/* Tamaño de los montos de la barra de ganadores (GANO / DEBE / TOTAL) */}
               <div className="flex items-center justify-between gap-1 px-1.5 py-1 rounded-lg bg-orange-50 border border-orange-200 text-[10px] font-black text-orange-950">
-                <span>Números (secuencia y ganadores)</span>
-                <div className="inline-flex items-center rounded-md border border-orange-300 bg-white overflow-hidden">
+                <span className="min-w-0 leading-tight" title="Tamaño de los montos GANO / DEBE / TOTAL de la barra de abajo">Números de la barra</span>
+                <div className="inline-flex flex-shrink-0 items-center rounded-md border border-orange-300 bg-white overflow-hidden">
                   <button
                     type="button"
                     onClick={() => setNumberScale75((v) => Math.max(50, v - 10))}
@@ -4823,6 +4823,7 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                                 className={`flex items-center justify-center transition-colors ${
                                   isAmboRow ? 'bg-sky-200 text-sky-950 font-black' : 'bg-sky-50/40 hover:bg-sky-100/70'
                                 }`}
+                                style={{ containerType: 'inline-size' }}
                               >
                                 <input
                                   type="text"
@@ -4830,7 +4831,7 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                                   value={aValStr}
                                   onChange={(e) => handleInlineSeqChange(seqSlot, 'ambo', e.target.value)}
                                   placeholder="-"
-                                  className="w-full h-full bg-transparent text-center font-black text-sky-950 text-[13px] sm:text-[14.5px] leading-none focus:outline-none focus:bg-sky-100 placeholder:text-slate-300 placeholder:font-bold"
+                                  className="w-full h-full bg-transparent text-center font-black text-sky-950 leading-none focus:outline-none focus:bg-sky-100 placeholder:text-slate-300 placeholder:font-bold"
                                   style={seqNumberStyle}
                                   title={`Anotar número de AMBO en secuencia #${seqSlot}`}
                                 />
@@ -4843,6 +4844,7 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                                 className={`flex items-center justify-center transition-colors ${
                                   isTernaRow ? 'bg-emerald-200 text-emerald-950 font-black' : 'hover:bg-emerald-100/70'
                                 }`}
+                                style={{ containerType: 'inline-size' }}
                               >
                                 <input
                                   type="text"
@@ -4850,7 +4852,7 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                                   value={tValStr}
                                   onChange={(e) => handleInlineSeqChange(seqSlot, 'terna', e.target.value)}
                                   placeholder="-"
-                                  className="w-full h-full bg-transparent text-center font-black text-slate-950 text-[13px] sm:text-[14.5px] leading-none focus:outline-none focus:bg-emerald-100 placeholder:text-slate-300 placeholder:font-bold"
+                                  className="w-full h-full bg-transparent text-center font-black text-slate-950 leading-none focus:outline-none focus:bg-emerald-100 placeholder:text-slate-300 placeholder:font-bold"
                                   style={seqNumberStyle}
                                   title={`Anotar número de TERNA en secuencia #${seqSlot}`}
                                 />
@@ -4863,6 +4865,7 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                                 className={`flex items-center justify-center transition-colors ${
                                   isWinningRow ? 'bg-amber-300 text-amber-950 font-black' : 'hover:bg-amber-100/70'
                                 }`}
+                                style={{ containerType: 'inline-size' }}
                               >
                                 <input
                                   type="text"
@@ -4870,7 +4873,7 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                                   value={bValStr}
                                   onChange={(e) => handleInlineSeqChange(seqSlot, 'bingo', e.target.value)}
                                   placeholder="-"
-                                  className="w-full h-full bg-transparent text-center font-black text-slate-950 text-[13px] sm:text-[14.5px] leading-none focus:outline-none focus:bg-amber-200 placeholder:text-slate-300 placeholder:font-bold"
+                                  className="w-full h-full bg-transparent text-center font-black text-slate-950 leading-none focus:outline-none focus:bg-amber-200 placeholder:text-slate-300 placeholder:font-bold"
                                   style={seqNumberStyle}
                                   title={`Anotar número de BINGO en secuencia #${seqSlot}`}
                                 />
@@ -5085,7 +5088,8 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                   </div>
 
                   {/* Right Player Columns (One column per registered player, independent of top sheet columns) */}
-                  <div className="flex-1 flex min-w-0">
+                  {/* Con muchos jugadores no se achican: se corre de lado (scroll horizontal) para ver a los demás */}
+                  <div className="flex-1 flex min-w-0 overflow-x-auto">
                     {playerSummaryList.length === 0 ? (
                       <div className={`flex-1 flex items-center justify-center ${is15SheetExpanded ? 'h-[clamp(92px,15vh,190px)] text-[clamp(10px,1.6vh,16px)]' : 'h-[106px] text-xs'} px-3 text-slate-400 italic font-bold uppercase bg-white`}>
                         <span>+ Agrega jugadores para ver saldos</span>
@@ -5098,8 +5102,7 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                         return (
                           <div
                             key={p.id}
-                            className="min-w-[46px] flex-1 flex flex-col border-r border-black text-center group/pcol overflow-hidden"
-                            style={{ containerType: 'inline-size' }}
+                            className="min-w-[80px] sm:min-w-[95px] flex-1 flex-shrink-0 flex flex-col border-r border-black text-center group/pcol overflow-hidden"
                           >
                             {/* Row 1: NOMBRE */}
                             <div
@@ -5183,7 +5186,7 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                               } px-1 flex items-center justify-center gap-1 overflow-hidden leading-none font-black tabular-nums text-[12px] sm:text-[13px] tracking-tight border-b border-black cursor-pointer hover:bg-yellow-100 transition-colors relative group/ganocell ${
                                 p.totalGano > 0 ? 'text-emerald-950 bg-emerald-100/90' : 'text-black bg-[#fefce8]'
                               }`}
-                              style={{ fontSize: `min(clamp(14px, ${((2.7 * cellFontSizeScale * numberScale75) / 10000).toFixed(2)}vh, ${Math.round(32 * numberScale75 / 100)}px), 18cqw)` }}
+                              style={{ fontSize: `min(clamp(14px, ${((2.7 * cellFontSizeScale * numberScale75) / 10000).toFixed(2)}vh, ${Math.round(32 * numberScale75 / 100)}px)` }}
                               title={`${p.name.toUpperCase()} - Ganado Acumulado: $${p.previousWon.toFixed(2)}${
                                 p.currentWon > 0
                                   ? ` + Esta Partida: $${p.currentWon.toFixed(2)}${
@@ -5231,7 +5234,7 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                               } px-0.5 sm:px-1 flex items-center justify-center overflow-hidden leading-none font-black tabular-nums text-[12px] sm:text-[13px] tracking-tight border-b border-black cursor-pointer hover:bg-yellow-100 transition-colors ${
                                 p.debe > 0 ? 'text-rose-950 bg-rose-100/80' : 'text-black bg-[#fefce8]'
                               }`}
-                              style={{ fontSize: `min(clamp(14px, ${((2.7 * cellFontSizeScale * numberScale75) / 10000).toFixed(2)}vh, ${Math.round(32 * numberScale75 / 100)}px), 18cqw)` }}
+                              style={{ fontSize: `min(clamp(14px, ${((2.7 * cellFontSizeScale * numberScale75) / 10000).toFixed(2)}vh, ${Math.round(32 * numberScale75 / 100)}px)` }}
                               title={`${p.name.toUpperCase()} debe $${p.debe.toFixed(2)}${
                                 p.previousDebt > 0 ? ` (Deuda anterior: $${p.previousDebt.toFixed(2)})` : ''
                               }. Clic para abonar o liquidar.`}
@@ -5276,7 +5279,7 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                                   ? 'text-emerald-950 bg-emerald-200/95'
                                   : 'text-black bg-amber-100/90'
                               }`}
-                              style={{ fontSize: `min(clamp(14px, ${((2.7 * cellFontSizeScale * numberScale75) / 10000).toFixed(2)}vh, ${Math.round(32 * numberScale75 / 100)}px), 18cqw)` }}
+                              style={{ fontSize: `min(clamp(14px, ${((2.7 * cellFontSizeScale * numberScale75) / 10000).toFixed(2)}vh, ${Math.round(32 * numberScale75 / 100)}px)` }}
                               title={`Saldo final de ${p.name.toUpperCase()}: Ganó $${p.totalGano.toFixed(2)} - Debe $${p.debe.toFixed(2)} = $${p.total.toFixed(2)}. Clic para ajustar o reiniciar saldo a $0.`}
                             >
                               <span className="font-black drop-shadow-2xs" style={{ WebkitTextStroke: '0.9px currentColor', letterSpacing: '0.02em' }}>
