@@ -323,6 +323,11 @@ export function useAuthProvider(): AuthContextType {
           }
 
           const data = snap.data();
+          // Perfil recién creado que la nube TODAVÍA no confirma: no se cierra la sesión aún.
+          // Si se cerrara ahora, el guardado del perfil se quedaría atascado y nunca llegaría a la
+          // nube (la cuenta nueva no le aparecería al administrador para aprobarla).
+          // Cuando la nube confirma, llega otro aviso y ahí sí se cierra la sesión.
+          if (data.status === 'pending' && snap.metadata.hasPendingWrites) return;
           if (data.status === 'deleted' || data.status === 'suspended' || data.status === 'pending') {
             setError(
               data.status === 'deleted'
