@@ -4289,7 +4289,7 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
 
           {/* Color de la plataforma (antes estaba abajo de toda la pantalla) */}
           {onSelectPlatformColor && platformColor && (
-            <div className="p-1.5 rounded-xl bg-white border border-orange-200 shadow-md">
+            <div className="p-1.5 rounded-xl bg-white border border-orange-200 shadow-md min-w-0 overflow-hidden [&_nav>div:last-child]:!hidden">
               <PlatformColorBar currentColor={platformColor} onSelectColor={onSelectPlatformColor} />
             </div>
           )}
