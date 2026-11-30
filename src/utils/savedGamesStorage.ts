@@ -86,7 +86,8 @@ import {
   deleteGameFromIndexedDB,
   putQueueTaskInIndexedDB,
   removeQueueTaskFromIndexedDB,
-  getAllQueueTasksFromIndexedDB,
+  getAllQueueTasksFromIndexedDBStrict,
+  pruneDiagnosticLogsInIndexedDB,
   recordDiagnosticSaveLog,
   getDiagnosticSaveLogs,
 } from './offlinePersistenceEngine';
@@ -563,6 +564,23 @@ async function prepareLocalCacheForSession(ownerKey: string): Promise<void> {
   notifySavedGamesSubscribers(false);
 }
 
+/**
+ * Lee la cola de partidas pendientes guardada en el dispositivo. En equipos lentos (o con el
+ * navegador recién abierto) la primera lectura puede tardar: se reintenta antes de rendirse,
+ * para que ninguna partida pendiente quede sin subir a la nube.
+ */
+async function loadPersistedQueueWithRetries(): Promise<QueuedSaveTask[]> {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    try {
+      return await getAllQueueTasksFromIndexedDBStrict(attempt === 0 ? 6000 : 12000);
+    } catch (err) {
+      console.warn('[OFFLINE_ENGINE] Cola pendiente no disponible todavía (intento ' + (attempt + 1) + '):', err);
+      await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+    }
+  }
+  return [];
+}
+
 async function bootstrapOfflineFirstEngine(): Promise<void> {
   if (hasBootstrappedIndexedDB || typeof window === 'undefined') return;
   hasBootstrappedIndexedDB = true;
@@ -598,9 +616,10 @@ async function bootstrapOfflineFirstEngine(): Promise<void> {
     // 1. Las partidas locales se cargan cuando se conoce el usuario (prepareLocalCacheForSession)
 
     // 2. Load any pending tasks from IndexedDB Save Queue and resume processing
-    const pendingTasks = await getAllQueueTasksFromIndexedDB();
+    const pendingTasks = await loadPersistedQueueWithRetries();
     for (const task of pendingTasks) {
-      if (task && task.gameId && task.game) {
+      // Si la partida ya se volvió a guardar en esta sesión, manda la versión nueva
+      if (task && task.gameId && task.game && !syncQueueMap.has(task.gameId)) {
         syncQueueMap.set(task.gameId, {
           ...task,
           status: 'pending',
@@ -617,6 +636,8 @@ async function bootstrapOfflineFirstEngine(): Promise<void> {
     if (syncQueueMap.size > 0) {
       void processSaveQueue();
     }
+    // El registro interno de guardados no crece sin límite en el dispositivo
+    void pruneDiagnosticLogsInIndexedDB();
   } catch (err) {
     console.warn('[OFFLINE_ENGINE] Bootstrap warning:', err);
   }
@@ -2301,6 +2322,9 @@ export async function processSaveQueue(): Promise<void> {
 
       const startMs = Date.now();
       const startTimeStr = getCurrentLocalTimeString();
+      // Versión exacta que se está subiendo. Si mientras tanto se vuelve a guardar la misma partida
+      // (por ejemplo "Guardar" y enseguida "Nueva"), la versión nueva NO se pierde: queda en la cola.
+      const sentGame = nextTask.game;
 
       nextTask.status = 'syncing';
       syncQueueMap.set(nextTask.gameId, nextTask);
@@ -2326,12 +2350,24 @@ export async function processSaveQueue(): Promise<void> {
       const durationMs = Date.now() - startMs;
       const endTimeStr = getCurrentLocalTimeString();
 
+      const currentTask = syncQueueMap.get(nextTask.gameId);
+      if (!currentTask || currentTask.game !== sentGame) {
+        // Llegó una versión más nueva (o la partida se borró) mientras se subía esta:
+        // no se toca la cola ni la copia local; la versión nueva se sube en la siguiente vuelta.
+        if (currentTask) reprocessRequested = true;
+        updateSyncStatus({ activeSaveId: null });
+        continue;
+      }
+
       if (verified && remoteGame) {
         // Successfully verified in Firestore! Remove from queue and update IndexedDB & memory
         syncQueueMap.delete(nextTask.gameId);
         await removeQueueTaskFromIndexedDB(nextTask.gameId);
-        await saveGameToIndexedDB(remoteGame);
-        saveGameToGalleryCache(remoteGame);
+        // Si justo en este momento se volvió a guardar la partida, la copia local ya es la nueva: no se pisa
+        if (!syncQueueMap.has(nextTask.gameId)) {
+          await saveGameToIndexedDB(remoteGame);
+          if (!syncQueueMap.has(nextTask.gameId)) saveGameToGalleryCache(remoteGame);
+        }
 
         await recordDiagnosticSaveLog({
           id: `log_${Date.now()}_${nextTask.gameId}`,
