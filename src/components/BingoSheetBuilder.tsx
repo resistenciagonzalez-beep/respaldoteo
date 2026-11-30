@@ -4581,15 +4581,18 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
                         style={{ containerType: 'inline-size' }}
                         title={`Columna ${multName} (X${mult}). Clic para alternar multiplicador.`}
                       >
-                        {/* Nombre del multiplicador como en la Planilla 90: SOLO, DOBLE, TRIPLE, CUARTA, QUINTA */}
+                        {/* Multiplicador X1, X2... grande y grueso. Se ajusta al ancho de la columna
+                            (con más columnas, más angosto) sin cambiar el alto del cuadro. */}
                         <span
                           className="font-black text-black leading-none whitespace-nowrap"
                           style={{
-                            fontSize: `clamp(12px, ${multName.length >= 6 ? 16 : 19}cqw, 34px)`,
+                            fontSize: mult >= 10 ? 'clamp(14px, 42cqw, 40px)' : 'clamp(16px, 56cqw, 46px)',
                             fontWeight: 900,
+                            WebkitTextStroke: '1.2px black',
+                            letterSpacing: '-0.04em',
                           }}
                         >
-                          {multName}
+                          X{mult}
                         </span>
                       </button>
 
