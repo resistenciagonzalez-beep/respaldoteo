@@ -2618,10 +2618,13 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
     return () => observer.disconnect();
   }, [sheet.totalRows, selectedSheetType]);
   const cellNumberPx = Math.round(Math.min(42, Math.max(12, row75Px * 0.58)));
-  // Números de la SECUENCIA: llenan bien su cuadrito (según el alto de la fila y el ancho del cuadrito)
-  // y siguen el tamaño general (A−/A+)
+  // Números de la SECUENCIA: del tamaño de su cuadrito (casi todo el alto de la fila y el ancho del cuadrito),
+  // con trazo extra para que se vean gruesos en los lives, y siguen el tamaño general (A−/A+)
   const seqNumberStyle: React.CSSProperties = {
-    fontSize: `min(${(Math.min(40, Math.max(12, row75Px * 0.62)) * (cellFontSizeScale / 100)).toFixed(1)}px, 46cqw)`,
+    fontSize: `min(${(Math.min(66, Math.max(12, row75Px * 0.9)) * (cellFontSizeScale / 100)).toFixed(1)}px, 62cqw)`,
+    WebkitTextStroke: '0.035em currentColor',
+    paintOrder: 'stroke fill',
+    letterSpacing: '-0.02em',
   };
 
   // Planilla 90 nueva: pantalla independiente (no comparte nada visual con la Planilla 75).
