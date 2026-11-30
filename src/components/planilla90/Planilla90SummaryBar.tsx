@@ -87,8 +87,12 @@ export const Planilla90SummaryBar: React.FC<Planilla90SummaryBarProps> = ({
           <div className="flex h-full min-w-full">
             {summaries.map((p) => {
               const winner = p.isBingoWinner || p.isAmboWinner || p.isPfWinner;
+              // Líneas divisorias más marcadas para que se distinga bien cada casilla
               const cell =
-                'relative flex items-center justify-center gap-[0.2em] px-1 font-black tabular-nums border-b border-slate-300 last:border-b-0 whitespace-nowrap';
+                'relative flex items-center justify-center gap-[0.2em] px-1 font-black tabular-nums border-b-2 border-slate-500 last:border-b-0 whitespace-nowrap';
+              // Montos centrados en su casilla: el botoncito va pegado a la derecha sin empujar el número
+              const amountCell = `${cell} !px-[0.95em]`;
+              const sideBtn = 'absolute right-[0.12em] top-1/2 -translate-y-1/2';
               const debePaid = p.debe <= 0 && (p.cellsCount ?? 0) > 0;
               // GANO / DEBE / TOTAL se pueden tocar para ajustar el saldo a mano
               const editable = onEditBalance ? 'cursor-pointer hover:brightness-95' : '';
@@ -97,7 +101,7 @@ export const Planilla90SummaryBar: React.FC<Planilla90SummaryBarProps> = ({
               return (
                 <div
                   key={p.id}
-                  className={`grid grid-rows-4 flex-1 min-w-[5.6em] border-r-2 last:border-r-0 border-black ${
+                  className={`grid grid-rows-4 flex-1 min-w-[5.6em] border-r-[3px] last:border-r-0 border-black ${
                     selectedPlayerId === p.id ? 'ring-4 ring-inset ring-blue-500' : ''
                   } ${winner ? 'bg-amber-50' : ''}`}
                 >
@@ -128,7 +132,7 @@ export const Planilla90SummaryBar: React.FC<Planilla90SummaryBarProps> = ({
 
                   {/* GANO */}
                   <div
-                    className={`${cell} ${editable} ${p.totalGano > 0 ? 'text-emerald-800 bg-emerald-50' : 'text-black'}`}
+                    className={`${amountCell} ${editable} ${p.totalGano > 0 ? 'text-emerald-800 bg-emerald-50' : 'text-black'}`}
                     onClick={openEdit}
                     title={editTitle}
                   >
@@ -140,7 +144,7 @@ export const Planilla90SummaryBar: React.FC<Planilla90SummaryBarProps> = ({
                           e.stopPropagation();
                           onClearWon(p.id);
                         }}
-                        className={`${miniBtn} bg-emerald-600 text-white hover:bg-emerald-700 p-[0.1em]`}
+                        className={`${miniBtn} ${sideBtn} bg-emerald-600 text-white hover:bg-emerald-700 p-[0.1em]`}
                         title={`Marcar premio de ${p.name} como entregado (GANO queda en $0)`}
                       >
                         <Check style={iconStyle} strokeWidth={4} />
@@ -150,7 +154,7 @@ export const Planilla90SummaryBar: React.FC<Planilla90SummaryBarProps> = ({
 
                   {/* DEBE */}
                   <div
-                    className={`${cell} ${editable} ${p.debe > 0 ? 'text-red-700 bg-rose-50' : 'text-black'}`}
+                    className={`${amountCell} ${editable} ${p.debe > 0 ? 'text-red-700 bg-rose-50' : 'text-black'}`}
                     onClick={openEdit}
                     title={editTitle}
                   >
@@ -168,7 +172,7 @@ export const Planilla90SummaryBar: React.FC<Planilla90SummaryBarProps> = ({
                           e.stopPropagation();
                           onMarkPaid(p.id);
                         }}
-                        className={`${miniBtn} bg-red-600 text-white hover:bg-red-700 p-[0.1em]`}
+                        className={`${miniBtn} ${sideBtn} bg-red-600 text-white hover:bg-red-700 p-[0.1em]`}
                         title={`Marcar como pagado lo que debe ${p.name}`}
                       >
                         <Check style={iconStyle} strokeWidth={4} />
@@ -178,7 +182,7 @@ export const Planilla90SummaryBar: React.FC<Planilla90SummaryBarProps> = ({
 
                   {/* TOTAL */}
                   <div
-                    className={`${cell} ${editable} group/tot ${
+                    className={`${amountCell} ${editable} group/tot ${
                       p.total < 0 ? 'text-red-800 bg-red-100' : p.total > 0 ? 'text-emerald-900 bg-emerald-100' : 'text-black bg-amber-50'
                     }`}
                     onClick={openEdit}
@@ -192,7 +196,7 @@ export const Planilla90SummaryBar: React.FC<Planilla90SummaryBarProps> = ({
                           e.stopPropagation();
                           onResetTotal(p.id);
                         }}
-                        className={`${miniBtn} bg-black text-yellow-300 hover:bg-zinc-800 px-[0.2em] py-[0.1em] gap-[0.1em]`}
+                        className={`${miniBtn} ${sideBtn} bg-black text-yellow-300 hover:bg-zinc-800 px-[0.2em] py-[0.1em] gap-[0.1em]`}
                         style={{ fontSize: '0.42em' }}
                         title={`Dejar el saldo de ${p.name} en $0 (pagó y se le entregó todo)`}
                       >
