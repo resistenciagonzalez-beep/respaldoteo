@@ -5102,7 +5102,11 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                         return (
                           <div
                             key={p.id}
-                            className="min-w-[80px] sm:min-w-[95px] flex-[1_0_auto] flex flex-col border-r border-black text-center group/pcol overflow-hidden"
+                            className="min-w-max flex-[1_0_auto] flex flex-col border-r border-black text-center group/pcol overflow-hidden"
+                            // Ancho según el largo del nombre (alto de la fila × letras); min-w-max: nunca menos que el saldo
+                            style={{
+                              width: `max(80px, calc(clamp(23px, 3.75vh, 47.5px) * ${(0.48 * Math.max(3, p.name.trim().length) * (cellFontSizeScale / 100)).toFixed(2)} + 14px))`,
+                            }}
                           >
                             {/* Row 1: NOMBRE */}
                             <div
@@ -5113,7 +5117,7 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                               style={{
                                 backgroundColor: p.color ? `${p.color}dd` : '#f3e8ff',
                                 color: '#000000',
-                                // El nombre no ensancha la columna: el ancho lo deciden los saldos
+                                // El ancho lo pone la columna (según el largo del nombre); así el nombre no la empuja
                                 contain: 'inline-size',
                               }}
                               title={`${p.name.toUpperCase()}. Clic para pintar casillas con este jugador.`}
