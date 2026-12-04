@@ -2641,11 +2641,12 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
   // estrecha un poco (como una letra condensada, máx. 30%) en vez de achicarse; el cuadrito no cambia.
   // El número va "flotando" dentro de su cuadrito: por grande que sea, no estira la fila.
   const seqInputBox: React.CSSProperties = { position: 'absolute', left: 0, top: 0, height: '100%' };
-  const seqStyleFor = (valueStr: string): React.CSSProperties => {
+  const seqStyleFor = (_valueStr: string): React.CSSProperties => {
     if (!seqCellW75) return { ...seqNumberStyle, ...seqInputBox }; // aún sin medir: tamaño anterior
     const cellH = Math.max(10, (seqCellH75 || row75Px) - 1);
     let fontPx = Math.min(84, cellH * 1.12) * (cellFontSizeScale / 100);
-    const digits = Math.max(1, String(valueStr || '').length);
+    // Todos los números con el MISMO tamaño (el de uno de dos cifras): un 6 no se ve más grande que un 14
+    const digits = 2;
     const naturalW = digits * 0.6 * fontPx;
     const avail = seqCellW75 * 0.94;
     let squeeze = Math.min(1, avail / naturalW);
