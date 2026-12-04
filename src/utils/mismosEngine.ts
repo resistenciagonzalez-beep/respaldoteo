@@ -142,12 +142,15 @@ export function executeMismosReconstruction({
   targetPlayerIdOrName,
   baseCost = 0.1,
   basePrize = 1.35,
+  maxMultiplier = 10,
 }: {
   currentSheet: BingoSheetData;
   previousSheet: BingoSheetData;
   targetPlayerIdOrName?: string;
   baseCost?: number;
   basePrize?: number;
+  /** Multiplicador más alto permitido para una columna nueva (75: X10, 90: QUINTA = 5) */
+  maxMultiplier?: number;
 }): MismosExecutionResult {
   const updatedColumns: BingoSheetColumn[] = (currentSheet.columns || []).map((col) => ({
     ...col,
@@ -408,25 +411,46 @@ export function executeMismosReconstruction({
           return;
         }
 
-        // 2) Si no se puede simplificar: igual que antes, valor por valor
+        // 2) Si no se puede simplificar: valor por valor en las columnas que ya existen
         if (pendingPieces.length === 0) pendingPieces.push(remaining);
+        let leftover = 0; // lo que no cupo en ninguna columna existente
         pendingPieces.forEach((value) => {
           const sameValueCol = updatedColumns.find(
             (col) => (col.multiplier || 1) === value && isCellFree(getRowCell(col, rowNum))
           );
           if (sameValueCol) {
             assignCell(sameValueCol, rowNum, player);
+            assignedDetail.push(rowNum + ' X' + value);
           } else {
             const combo = findExactCombination(rowNum, value);
             if (combo && combo.length > 0) {
               combo.forEach((col) => assignCell(col, rowNum, player));
+              assignedDetail.push(rowNum + ' X' + value);
             } else {
-              const newCol = createColumn(value);
-              assignCell(newCol, rowNum, player);
+              leftover += value;
             }
           }
-          assignedDetail.push(rowNum + ' X' + value);
         });
+
+        // 3) Lo que faltó se junta: en vez de abrir varias columnas (ej. tres X1), se abre UNA sola
+        //    con el valor total (una X3). Solo se parte si pasa del multiplicador más alto permitido.
+        const maxMult = Math.max(1, Math.floor(maxMultiplier) || 1);
+        while (leftover > 0) {
+          const chunk = Math.min(leftover, maxMult);
+          const sameChunkCol = updatedColumns.find(
+            (col) => (col.multiplier || 1) === chunk && isCellFree(getRowCell(col, rowNum))
+          );
+          const chunkCombo = sameChunkCol ? null : findExactCombination(rowNum, chunk);
+          if (sameChunkCol) {
+            assignCell(sameChunkCol, rowNum, player);
+          } else if (chunkCombo && chunkCombo.length > 0) {
+            chunkCombo.forEach((col) => assignCell(col, rowNum, player));
+          } else {
+            assignCell(createColumn(chunk), rowNum, player);
+          }
+          assignedDetail.push(rowNum + ' X' + chunk);
+          leftover -= chunk;
+        }
         markRowAssigned();
       });
 
