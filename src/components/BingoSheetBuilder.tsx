@@ -2607,11 +2607,22 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
   // Alto real de cada fila de la planilla 75: los números de las casillas crecen con la fila
   const rows75Ref = useRef<HTMLDivElement | null>(null);
   const [row75Px, setRow75Px] = useState<number>(28);
+  // Ancho real de un cuadrito de la secuencia (para que el número llene su cuadrito sin salirse)
+  const [seqCellW75, setSeqCellW75] = useState<number>(0);
+  const [seqCellH75, setSeqCellH75] = useState<number>(0);
   useEffect(() => {
     const el = rows75Ref.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
     const rowsCount = Math.max(1, sheet.totalRows || 15);
-    const measure = () => setRow75Px(el.clientHeight / rowsCount);
+    const measure = () => {
+      setRow75Px(el.clientHeight / rowsCount);
+      const root: ParentNode = el.closest('div.fixed') || document;
+      const seqInput = root.querySelector('input[data-seq75]');
+      const w = seqInput && seqInput.parentElement ? seqInput.parentElement.clientWidth : 0;
+      const h = seqInput && seqInput.parentElement ? seqInput.parentElement.clientHeight : 0;
+      setSeqCellW75((prev) => (Math.abs(prev - w) < 0.5 ? prev : w));
+      setSeqCellH75((prev) => (Math.abs(prev - h) < 0.5 ? prev : h));
+    };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(el);
@@ -2625,6 +2636,37 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
     WebkitTextStroke: '0.035em currentColor',
     paintOrder: 'stroke fill',
     letterSpacing: '-0.02em',
+  };
+  // Cada número de la secuencia llena TODO el alto de su cuadrito. Si a lo ancho no cabe, se
+  // estrecha un poco (como una letra condensada, máx. 30%) en vez de achicarse; el cuadrito no cambia.
+  // El número va "flotando" dentro de su cuadrito: por grande que sea, no estira la fila.
+  const seqInputBox: React.CSSProperties = { position: 'absolute', left: 0, top: 0, height: '100%' };
+  const seqStyleFor = (valueStr: string): React.CSSProperties => {
+    if (!seqCellW75) return { ...seqNumberStyle, ...seqInputBox }; // aún sin medir: tamaño anterior
+    const cellH = Math.max(10, (seqCellH75 || row75Px) - 1);
+    let fontPx = Math.min(84, cellH * 1.12) * (cellFontSizeScale / 100);
+    const digits = Math.max(1, String(valueStr || '').length);
+    const naturalW = digits * 0.6 * fontPx;
+    const avail = seqCellW75 * 0.94;
+    let squeeze = Math.min(1, avail / naturalW);
+    if (squeeze < 0.7) {
+      fontPx = fontPx * (squeeze / 0.7);
+      squeeze = 0.7;
+    }
+    return {
+      fontSize: `${fontPx.toFixed(1)}px`,
+      lineHeight: 1,
+      WebkitTextStroke: '0.045em currentColor',
+      paintOrder: 'stroke fill',
+      letterSpacing: '-0.03em',
+      padding: 0,
+      // El cuadro del número se ensancha y se estrecha en la misma medida: ocupa igual su cuadrito
+      width: `${(100 / squeeze).toFixed(2)}%`,
+      maxWidth: 'none',
+      transform: squeeze < 1 ? `scaleX(${squeeze.toFixed(3)})` : undefined,
+      transformOrigin: 'left center',
+      ...seqInputBox,
+    };
   };
 
   // Planilla 90 nueva: pantalla independiente (no comparte nada visual con la Planilla 75).
@@ -4826,7 +4868,7 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                                 className={`flex items-center justify-center transition-colors ${
                                   isAmboRow ? 'bg-sky-200 text-sky-950 font-black' : 'bg-sky-50/40 hover:bg-sky-100/70'
                                 }`}
-                                style={{ containerType: 'inline-size' }}
+                                style={{ containerType: 'inline-size', overflow: 'hidden', position: 'relative' }}
                               >
                                 <input
                                   type="text"
@@ -4835,7 +4877,8 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                                   onChange={(e) => handleInlineSeqChange(seqSlot, 'ambo', e.target.value)}
                                   placeholder="-"
                                   className="w-full h-full bg-transparent text-center font-black text-sky-950 leading-none focus:outline-none focus:bg-sky-100 placeholder:text-slate-300 placeholder:font-bold"
-                                  style={seqNumberStyle}
+                                  data-seq75="1"
+                                  style={seqStyleFor(aValStr)}
                                   title={`Anotar número de AMBO en secuencia #${seqSlot}`}
                                 />
                               </div>
@@ -4847,7 +4890,7 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                                 className={`flex items-center justify-center transition-colors ${
                                   isTernaRow ? 'bg-emerald-200 text-emerald-950 font-black' : 'hover:bg-emerald-100/70'
                                 }`}
-                                style={{ containerType: 'inline-size' }}
+                                style={{ containerType: 'inline-size', overflow: 'hidden', position: 'relative' }}
                               >
                                 <input
                                   type="text"
@@ -4856,7 +4899,8 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                                   onChange={(e) => handleInlineSeqChange(seqSlot, 'terna', e.target.value)}
                                   placeholder="-"
                                   className="w-full h-full bg-transparent text-center font-black text-slate-950 leading-none focus:outline-none focus:bg-emerald-100 placeholder:text-slate-300 placeholder:font-bold"
-                                  style={seqNumberStyle}
+                                  data-seq75="1"
+                                  style={seqStyleFor(tValStr)}
                                   title={`Anotar número de TERNA en secuencia #${seqSlot}`}
                                 />
                               </div>
@@ -4868,7 +4912,7 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                                 className={`flex items-center justify-center transition-colors ${
                                   isWinningRow ? 'bg-amber-300 text-amber-950 font-black' : 'hover:bg-amber-100/70'
                                 }`}
-                                style={{ containerType: 'inline-size' }}
+                                style={{ containerType: 'inline-size', overflow: 'hidden', position: 'relative' }}
                               >
                                 <input
                                   type="text"
@@ -4877,7 +4921,8 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                                   onChange={(e) => handleInlineSeqChange(seqSlot, 'bingo', e.target.value)}
                                   placeholder="-"
                                   className="w-full h-full bg-transparent text-center font-black text-slate-950 leading-none focus:outline-none focus:bg-amber-200 placeholder:text-slate-300 placeholder:font-bold"
-                                  style={seqNumberStyle}
+                                  data-seq75="1"
+                                  style={seqStyleFor(bValStr)}
                                   title={`Anotar número de BINGO en secuencia #${seqSlot}`}
                                 />
                               </div>
