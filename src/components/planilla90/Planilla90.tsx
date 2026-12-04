@@ -32,6 +32,7 @@ import { sanitizePlayerName } from '../../utils/security';
 import { executeMismosReconstruction } from '../../utils/mismosEngine';
 import {
   PLANILLA90_MAX_COLUMNS,
+  PLANILLA90_MAX_MULTIPLIER,
   clearPlanilla90Cells,
   createPlanilla90Column,
   getFirstCompletedRow,
@@ -529,6 +530,7 @@ export const Planilla90: React.FC<Planilla90Props> = ({
       targetPlayerIdOrName: target ? target.name || target.id : undefined,
       baseCost: sheet.baseCost,
       basePrize: sheet.basePrize,
+      maxMultiplier: PLANILLA90_MAX_MULTIPLIER,
     });
     // La planilla 90 admite hasta 16 columnas: lo que no quepa se avisa en vez de perderse sin decir nada
     const sinEspacio: string[] = [];
