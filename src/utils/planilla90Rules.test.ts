@@ -186,8 +186,10 @@ describe('planilla 90: números subrayados', () => {
     expect(s.customSeqEntries?.[1]).toEqual({ bingo: 9 });
   });
 
-  test('nueva partida borra las marcas', () => {
+  test('nueva partida conserva las marcas (se quitan con Desmarcar todos)', () => {
     const s = togglePlanilla90Mark(createDefaultPlanilla90(), 10);
-    expect(clearPlanilla90Cells(s, true).markedNumbers).toEqual([]);
+    const next = clearPlanilla90Cells(s, true);
+    expect(next.markedNumbers).toEqual([10]);
+    expect(next.marksCarriedCount).toBe(1);
   });
 });
