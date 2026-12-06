@@ -15,7 +15,7 @@ import {
 } from '../types';
 import { PlatformColorBar } from './PlatformColorBar';
 import {
-  Printer,
+  Download,
   Trash2,
   Check,
   Users,
@@ -2569,9 +2569,25 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
     notify('Todos los números y jugadores fueron desmarcados como pagados');
   };
 
-  // Print sheet
-  const handlePrint = () => {
-    window.print();
+  // Guardar: descarga en el dispositivo una imagen (JPG) de la planilla completa
+  const [isSavingImage, setIsSavingImage] = useState(false);
+  const handleSaveSheetImage = async () => {
+    const el = document.getElementById('bingo-sheet-print');
+    if (!el || isSavingImage) return;
+    setIsSavingImage(true);
+    try {
+      const { downloadLiveElementAsJpg } = await import('../utils/exportGameReport');
+      const d = new Date();
+      const pad = (n: number) => String(n).padStart(2, '0');
+      const stamp = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}-${pad(d.getMinutes())}`;
+      await downloadLiveElementAsJpg(el, `planilla75_${stamp}.jpg`);
+      notify('Imagen de la planilla descargada en el dispositivo');
+    } catch (err) {
+      console.error('Error guardando imagen de la planilla:', err);
+      notify('No se pudo guardar la imagen. Intenta de nuevo.');
+    } finally {
+      setIsSavingImage(false);
+    }
   };
 
   // Directly save the active sheet and match to Firestore & Gallery with verified confirmation
@@ -3271,8 +3287,14 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
                 <Play className="w-3.5 h-3.5 fill-white" /> Nueva
               </button>
             )}
-            <button type="button" onClick={handlePrint} className={`${tb} bg-white text-orange-950 border-orange-300`} title="Imprimir o exportar como PDF">
-              <Printer className="w-3.5 h-3.5" />
+            <button
+              type="button"
+              onClick={handleSaveSheetImage}
+              disabled={isSavingImage}
+              className={`${tb} bg-white text-orange-950 border-orange-300 disabled:opacity-60`}
+              title="Guardar: descarga una imagen de la planilla completa en el dispositivo"
+            >
+              <Download className="w-3.5 h-3.5" /> {isSavingImage ? 'Guardando…' : 'Guardar'}
             </button>
             <button
               type="button"

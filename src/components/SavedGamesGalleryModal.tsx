@@ -607,23 +607,25 @@ export const SavedGamesGalleryModal: React.FC<SavedGamesGalleryModalProps> = ({
 
   if (!isOpen) return null;
 
-  // Selected game navigation in gallery
-  const selectedIndex = selectedGame
-    ? filteredItems.findIndex((g) => (g.id && g.id === selectedGame.id) || (g.round === selectedGame.round && g.timestamp === selectedGame.timestamp))
-    : -1;
+  // Flechitas Anterior / Siguiente: dentro de una carpeta solo pasan por las partidas de ESA carpeta
+  // (la misma lista que se ve en pantalla), para no mezclarlas con las de otras operadoras o días.
+  const isSameGame = (g: GameSequenceItem) =>
+    !!selectedGame && ((g.id && g.id === selectedGame.id) || (g.round === selectedGame.round && g.timestamp === selectedGame.timestamp));
+  const navItems = selectedGame && displayItems.some(isSameGame) ? displayItems : filteredItems;
+  const selectedIndex = selectedGame ? navItems.findIndex(isSameGame) : -1;
 
   const hasPrev = selectedIndex > 0;
-  const hasNext = selectedIndex >= 0 && selectedIndex < filteredItems.length - 1;
+  const hasNext = selectedIndex >= 0 && selectedIndex < navItems.length - 1;
 
   const handlePrevGame = () => {
     if (hasPrev) {
-      setSelectedGame(filteredItems[selectedIndex - 1]);
+      setSelectedGame(navItems[selectedIndex - 1]);
     }
   };
 
   const handleNextGame = () => {
     if (hasNext) {
-      setSelectedGame(filteredItems[selectedIndex + 1]);
+      setSelectedGame(navItems[selectedIndex + 1]);
     }
   };
 
@@ -795,7 +797,7 @@ export const SavedGamesGalleryModal: React.FC<SavedGamesGalleryModalProps> = ({
                   <span className="hidden md:inline">Anterior</span>
                 </button>
                 <span className="px-2 text-[11px] font-mono text-white/90 font-black hidden sm:inline">
-                  {selectedIndex + 1}/{filteredItems.length}
+                  {selectedIndex + 1}/{navItems.length}
                 </span>
                 <button
                   type="button"

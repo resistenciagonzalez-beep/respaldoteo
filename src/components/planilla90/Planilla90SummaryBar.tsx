@@ -28,6 +28,8 @@ interface Planilla90SummaryBarProps {
   onClearWon?: (playerId: string) => void;
   /** Botón ✓ en DEBE: pagó lo que debía */
   onMarkPaid?: (playerId: string) => void;
+  /** Desmarcar el pago confirmado (por si se marcó por error) */
+  onUnmarkPaid?: (playerId: string) => void;
   /** Botón $0 en TOTAL: saldo en cero */
   onResetTotal?: (playerId: string) => void;
   /** Tocar GANO / DEBE / TOTAL: ajustar el saldo a mano */
@@ -50,6 +52,7 @@ export const Planilla90SummaryBar: React.FC<Planilla90SummaryBarProps> = ({
   compact = false,
   onClearWon,
   onMarkPaid,
+  onUnmarkPaid,
   onResetTotal,
   onEditBalance,
   onHide,
@@ -171,6 +174,19 @@ export const Planilla90SummaryBar: React.FC<Planilla90SummaryBarProps> = ({
                       </span>
                     ) : (
                       <span>{fmt(p.debe)}</span>
+                    )}
+                    {debePaid && onUnmarkPaid && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onUnmarkPaid(p.id);
+                        }}
+                        className={`${miniBtn} ${sideBtn} bg-slate-500 text-white hover:bg-slate-600 p-[0.1em]`}
+                        title={`Desmarcar el pago de ${p.name} (vuelve a quedar pendiente)`}
+                      >
+                        <RotateCcw style={iconStyle} strokeWidth={4} />
+                      </button>
                     )}
                     {onMarkPaid && p.debe > 0 && (
                       <button

@@ -41,6 +41,7 @@ interface Planilla90PanelProps {
   onToggleSeq: (field: Planilla90ToggleField) => void;
   onSetTitle: (title: string) => void;
   onMarkPaid: (id: string) => void;
+  onUnmarkPaid: (id: string) => void;
   onClearWon: (id: string) => void;
 }
 
@@ -256,9 +257,20 @@ export const Planilla90Panel: React.FC<Planilla90PanelProps> = (props) => {
                     </div>
                     {s && (
                       <div className="flex items-center gap-1 mt-1">
-                        <button type="button" onClick={() => props.onMarkPaid(p.id)} disabled={s.debe <= 0} className={`${btn} flex-1 bg-emerald-50 text-emerald-800 border-emerald-300 disabled:opacity-40`}>
-                          <Check className="w-3 h-3" /> Pagó (debe ${s.debe.toFixed(2)})
-                        </button>
+                        {s.debe <= 0 && (s.cellsCount ?? 0) > 0 ? (
+                          <button
+                            type="button"
+                            onClick={() => props.onUnmarkPaid(p.id)}
+                            className={`${btn} flex-1 bg-emerald-600 text-white border-emerald-700`}
+                            title="Tocar para desmarcar el pago (vuelve a quedar pendiente)"
+                          >
+                            <Check className="w-3 h-3" /> Pagado · desmarcar
+                          </button>
+                        ) : (
+                          <button type="button" onClick={() => props.onMarkPaid(p.id)} disabled={s.debe <= 0} className={`${btn} flex-1 bg-emerald-50 text-emerald-800 border-emerald-300 disabled:opacity-40`}>
+                            <Check className="w-3 h-3" /> Pagó (debe ${s.debe.toFixed(2)})
+                          </button>
+                        )}
                         <button type="button" onClick={() => props.onClearWon(p.id)} disabled={s.totalGano <= 0} className={`${btn} flex-1 bg-amber-50 text-amber-900 border-amber-300 disabled:opacity-40`}>
                           Entregué ${s.totalGano.toFixed(2)}
                         </button>
