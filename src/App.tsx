@@ -1508,6 +1508,18 @@ export default function App() {
     handleDirectReset();
   }, [handleDirectReset]);
 
+  // Vacía SOLO el bolillero (quita las bolas sacadas y sus ganadores) sin tocar la planilla:
+  // para cuando se activó el bolillero por error y marcó ganadores al azar.
+  const handleClearBolilleroOnly = useCallback(() => {
+    if (settings.sfxEnabled) sfx.playClick();
+    clearAllTimers();
+    const modeToUse = activeSheetType === 'traditional-90' ? '90' : settings.mode;
+    initGamePool(modeToUse);
+    setShowResetConfirm(false);
+    setIsPlaying(false);
+    logActivity('Vaciado del bolillero', 'reset_game', 'Se vaciaron las bolas del bolillero sin tocar la planilla', modeToUse);
+  }, [settings.sfxEnabled, clearAllTimers, initGamePool, activeSheetType, settings.mode, logActivity]);
+
   // Mode Selection Handlers (Bingo 90 and Bingo Americano)
   const handleSelectMode = useCallback((mode: BingoMode) => {
     if (!isAdmin && currentUser?.assignedMode && mode !== currentUser.assignedMode) {
@@ -1704,6 +1716,9 @@ export default function App() {
       ) {
         return;
       }
+      // En las planillas los atajos del bolillero NO funcionan: así una tecla tocada por error
+      // (barra espaciadora, P, R) no saca bolas ni marca ganadores al azar mientras se anota.
+      if (currentAppView === 'sheet-builder') return;
 
       if (e.code === 'Space') {
         e.preventDefault();
@@ -1733,7 +1748,7 @@ export default function App() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isPlaying, drawNextBall, handleTogglePlay, handleResetGame, toggleFullscreen]);
+  }, [isPlaying, drawNextBall, handleTogglePlay, handleResetGame, toggleFullscreen, currentAppView]);
 
   // 1. Loading splash while Firebase Auth initializes
   if (loading) {
@@ -1934,6 +1949,13 @@ export default function App() {
                   Sí, Reiniciar
                 </button>
               </div>
+              <button
+                onClick={handleClearBolilleroOnly}
+                className="w-full py-2.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-black shadow transition-all active:scale-95 cursor-pointer"
+                title="Quita las bolas sacadas y los ganadores que marcaron, sin borrar las casillas de la planilla"
+              >
+                Solo vaciar el bolillero (no borra la planilla)
+              </button>
             </div>
           </div>
         )}
@@ -2508,6 +2530,13 @@ export default function App() {
                 Sí, Reiniciar
               </button>
             </div>
+            <button
+              onClick={handleClearBolilleroOnly}
+              className="w-full py-2.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-black shadow transition-all active:scale-95"
+              title="Quita las bolas sacadas y los ganadores que marcaron, sin borrar las casillas de la planilla"
+            >
+              Solo vaciar el bolillero (no borra la planilla)
+            </button>
           </div>
         </div>
       )}
