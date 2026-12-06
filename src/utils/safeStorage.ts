@@ -67,6 +67,19 @@ const memoryKvStore = new Map<string, string>();
 const memoryModifiedDuringSession = new Set<string>();
 let hasRunSyncMigration = false;
 let asyncMigrationPromise: Promise<void> | null = null;
+/** true cuando ya se cargó en memoria todo lo guardado en IndexedDB (al abrir la plataforma). */
+let kvHydrationDone = false;
+
+/** ¿Ya terminó de cargarse lo guardado en el dispositivo? */
+export function isStorageHydrated(): boolean {
+  return kvHydrationDone || typeof window === 'undefined';
+}
+
+/** Espera a que termine de cargarse lo guardado en el dispositivo (IndexedDB). */
+export function waitForStorageHydration(): Promise<void> {
+  if (isStorageHydrated()) return Promise.resolve();
+  return migrateAndHydrateStorageFromIndexedDB();
+}
 
 /**
  * Determines whether a key or payload must be routed exclusively to IndexedDB instead of localStorage.
@@ -318,6 +331,8 @@ export async function migrateAndHydrateStorageFromIndexedDB(): Promise<void> {
       }
     } catch (err) {
       console.warn('[STORAGE_MIGRATION] Aviso durante migración asíncrona a IndexedDB:', err);
+    } finally {
+      kvHydrationDone = true;
     }
   })();
 
