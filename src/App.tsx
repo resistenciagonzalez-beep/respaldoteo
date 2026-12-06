@@ -1496,13 +1496,11 @@ export default function App() {
   }, [settings.sfxEnabled, clearAllTimers, initGamePool, activeSheetType, settings.mode, logActivity]);
 
   // Reset confirmation
+  // Siempre pide confirmación: reiniciar también vacía la planilla, y después de recargar la página
+  // el bolillero está en 0 bolas aunque la planilla tenga casillas anotadas.
   const handleResetGame = useCallback(() => {
-    if (drawnBalls.length > 0) {
-      setShowResetConfirm(true);
-    } else {
-      handleDirectReset(activeSheetType === 'traditional-90' ? '90' : settings.mode);
-    }
-  }, [drawnBalls.length, handleDirectReset, activeSheetType, settings.mode]);
+    setShowResetConfirm(true);
+  }, []);
 
   const confirmReset = useCallback(() => {
     handleDirectReset();
