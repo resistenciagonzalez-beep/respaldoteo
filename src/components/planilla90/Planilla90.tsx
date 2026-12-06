@@ -13,6 +13,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft,
   Copy,
+  Download,
   Eye,
   EyeOff,
   FolderOpen,
@@ -35,6 +36,7 @@ import {
   PLANILLA90_MAX_COLUMNS,
   PLANILLA90_MAX_MULTIPLIER,
   clearPlanilla90Cells,
+  clearPlanilla90Marks,
   createPlanilla90Column,
   getFirstCompletedRow,
   getFirstEmptySeqSlot,
@@ -392,9 +394,35 @@ export const Planilla90: React.FC<Planilla90Props> = ({
     }
     update((prev) => {
       const cleared = clearPlanilla90Cells(prev, true);
-      return { ...cleared, markedNumbers: prev.markedNumbers, playerSummaryList: prev.playerSummaryList };
+      return {
+        ...cleared,
+        markedNumbers: prev.markedNumbers,
+        marksCarriedCount: prev.marksCarriedCount,
+        playerSummaryList: prev.playerSummaryList,
+      };
     });
     notify('Todas las casillas han sido vaciadas y se reiniciaron los pagos (puedes Deshacer si fue un error)');
+  };
+
+  // Guardar: descarga en el dispositivo una imagen (JPG) de la planilla completa
+  const [isSavingImage, setIsSavingImage] = useState(false);
+  const handleSaveSheetImage = async () => {
+    const el = document.getElementById('planilla90-print');
+    if (!el || isSavingImage) return;
+    setIsSavingImage(true);
+    try {
+      const { downloadLiveElementAsJpg } = await import('../../utils/exportGameReport');
+      const d = new Date();
+      const pad = (n: number) => String(n).padStart(2, '0');
+      const stamp = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}-${pad(d.getMinutes())}`;
+      await downloadLiveElementAsJpg(el, `planilla90_${stamp}.jpg`);
+      notify('Imagen de la planilla descargada en el dispositivo');
+    } catch (err) {
+      console.error('Error guardando imagen de la planilla 90:', err);
+      notify('No se pudo guardar la imagen. Intenta de nuevo.');
+    } finally {
+      setIsSavingImage(false);
+    }
   };
 
   const handleClearAllCells = () =>
@@ -787,6 +815,15 @@ export const Planilla90: React.FC<Planilla90Props> = ({
         <button type="button" onClick={handleUndo} disabled={undoCount === 0} className={`${tb} bg-white text-slate-800 border-slate-300 disabled:opacity-40`} title="Deshacer">
           <Undo className="w-3.5 h-3.5" /> Deshacer
         </button>
+        <button
+          type="button"
+          onClick={handleSaveSheetImage}
+          disabled={isSavingImage}
+          className={`${tb} bg-white text-orange-950 border-orange-300 disabled:opacity-60`}
+          title="Guardar: descarga una imagen de la planilla completa en el dispositivo"
+        >
+          <Download className="w-3.5 h-3.5" /> {isSavingImage ? 'Guardando…' : 'Guardar'}
+        </button>
         <button type="button" onClick={handleClearAllCells} className={`${tb} bg-rose-100 text-rose-900 border-rose-300`} title="Vaciar todas las casillas del cartón">
           <Trash2 className="w-3.5 h-3.5" />
         </button>
@@ -861,7 +898,7 @@ export const Planilla90: React.FC<Planilla90Props> = ({
               />
             </div>
           )}
-          <div className="flex-shrink-0 min-h-0 flex flex-col" style={{ height: '100%' }}>
+          <div id="planilla90-print" className="flex-shrink-0 min-h-0 flex flex-col bg-white" style={{ height: '100%' }}>
           {/* Encabezado: premios a la izquierda y el título centrado en el resto */}
           <div className="flex-shrink-0 flex items-stretch border-[3px] border-b-0 border-black bg-white" style={{ fontSize: 'clamp(14px, 3.2vh, 38px)' }}>
             <div className="flex items-center gap-[0.5em] px-2 bg-[#facc15] font-black text-black whitespace-nowrap" style={{ fontSize: '0.8em' }}>
@@ -897,6 +934,14 @@ export const Planilla90: React.FC<Planilla90Props> = ({
               onHeaderClick={handleHeaderClick}
               onSeqChange={handleSeqChange}
               onNumberClick={(n) => update((prev) => togglePlanilla90Mark(prev, n))}
+              onClearMarks={() =>
+                askConfirm({
+                  title: '¿Desmarcar todos los números?',
+                  message: 'Se quitan todas las marcas de los números de JUEGO. La secuencia ya anotada se queda igual.',
+                  confirmLabel: 'Sí, desmarcar',
+                  onConfirm: () => update((prev) => clearPlanilla90Marks(prev)),
+                })
+              }
             />
           </div>
 
