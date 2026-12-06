@@ -602,6 +602,7 @@ export const Planilla90: React.FC<Planilla90Props> = ({
     );
   };
 
+  const paidUndoDebtRef = useRef<Record<string, number>>({});
   const handleMarkPaid = (id: string) => {
     const p = players.find((x) => x.id === id);
     if (!p) return;
@@ -613,8 +614,30 @@ export const Planilla90: React.FC<Planilla90Props> = ({
         cells: col.cells.map((c) => ((c.playerId || c.playerName) && getPlayerKey(c.playerId, c.playerName) === key ? { ...c, isPaid: true } : c)),
       })),
     }));
+    // Se recuerda lo que debía de antes por si luego se desmarca el pago
+    paidUndoDebtRef.current[key] = balances.debt[key] || 0;
     setBalances((prev) => ({ ...prev, debt: { ...prev.debt, [key]: 0 } }));
     notify(`${p.name}: pago registrado.`);
+  };
+
+  /** Desmarcar pagado: sus casillas vuelven a quedar sin pagar y regresa lo que debía de antes. */
+  const handleUnmarkPaid = (id: string) => {
+    const p = players.find((x) => x.id === id);
+    if (!p) return;
+    const key = getPlayerKey(p.id, p.name);
+    update((prev) => ({
+      ...prev,
+      columns: prev.columns.map((col) => ({
+        ...col,
+        cells: col.cells.map((c) => ((c.playerId || c.playerName) && getPlayerKey(c.playerId, c.playerName) === key ? { ...c, isPaid: false } : c)),
+      })),
+    }));
+    const prevDebt = paidUndoDebtRef.current[key];
+    if (prevDebt !== undefined) {
+      delete paidUndoDebtRef.current[key];
+      if (prevDebt > 0) setBalances((prev) => ({ ...prev, debt: { ...prev.debt, [key]: prevDebt } }));
+    }
+    notify(`${p.name}: se desmarcó el pago, vuelve a quedar pendiente.`);
   };
 
   const handleClearWon = (id: string) => {
@@ -885,6 +908,7 @@ export const Planilla90: React.FC<Planilla90Props> = ({
                 onPlayerClick={(id) => setActivePlayerId((cur) => (cur === id ? null : id))}
                 onClearWon={handleClearWon}
                 onMarkPaid={handleMarkPaid}
+                onUnmarkPaid={handleUnmarkPaid}
                 onResetTotal={handleResetTotal}
                 onEditBalance={openBalanceEdit}
                 onHide={() => setBarOpen(false)}
@@ -938,6 +962,7 @@ export const Planilla90: React.FC<Planilla90Props> = ({
               onToggleSeq={handleToggleSeq}
               onSetTitle={(title) => setSheet((prev) => ({ ...prev, title }))}
               onMarkPaid={handleMarkPaid}
+              onUnmarkPaid={handleUnmarkPaid}
               onClearWon={handleClearWon}
             />
           </div>
