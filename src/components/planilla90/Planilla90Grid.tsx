@@ -341,7 +341,7 @@ export const Planilla90Grid: React.FC<Planilla90GridProps> = ({
                   // Casilla vacía: muestra su número de fila (1 al 30) para no confundirse.
                   // Desaparece al anotar un jugador y vuelve si se borra.
                   <span
-                    className="pointer-events-none select-none mx-auto font-black leading-none tabular-nums text-slate-400/70"
+                    className="pointer-events-none select-none mx-auto font-black leading-none tabular-nums text-neutral-900"
                     style={{ fontSize: 'min(0.7em, 45cqw)' }}
                   >
                     {row}
