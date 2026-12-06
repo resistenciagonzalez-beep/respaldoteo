@@ -40,6 +40,8 @@ import {
   getFirstEmptySeqSlot,
   getMultiplierLabel,
   getNextMultiplier,
+  getNextPlanilla90TitleColor,
+  getPlanilla90TitleColor,
   getPlanilla90Lines,
   getPlanilla90Players,
   getPlanilla90Summaries,
@@ -846,9 +848,19 @@ export const Planilla90: React.FC<Planilla90Props> = ({
               {sheet.bingoEnabled !== false && <span>BINGO {fmtMoney(sheet.basePrize)}</span>}
               <span className="px-1.5 rounded bg-[#581c87] text-white">{lines} LÍN</span>
             </div>
-            <div className="flex-1 min-w-0 flex items-center justify-center px-2 font-black uppercase text-black truncate">
-              {sheet.title}
-            </div>
+            {/* Título: tocar el fondo para cambiar el color (blanco, rojo, verde, crema) */}
+            <button
+              type="button"
+              onClick={() => setSheet((prev) => ({ ...prev, titleBgColor: getNextPlanilla90TitleColor(prev.titleBgColor) }))}
+              className="flex-1 min-w-0 flex items-center justify-center px-2 font-black uppercase truncate cursor-pointer transition-colors"
+              style={{
+                backgroundColor: getPlanilla90TitleColor(sheet.titleBgColor).bg || '#ffffff',
+                color: getPlanilla90TitleColor(sheet.titleBgColor).text,
+              }}
+              title="Tocar para cambiar el color del fondo del título"
+            >
+              <span className="truncate">{sheet.title}</span>
+            </button>
           </div>
 
           <div className="flex-1 min-h-0">

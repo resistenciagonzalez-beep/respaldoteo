@@ -185,8 +185,26 @@ export function normalizePlanilla90(raw: unknown): BingoSheetData {
     markedNumbers: Array.isArray(r.markedNumbers)
       ? r.markedNumbers.filter((n, i, arr) => Number.isInteger(n) && n >= 1 && n <= 90 && arr.indexOf(n) === i)
       : [],
+    titleBgColor: typeof r.titleBgColor === 'string' ? r.titleBgColor : '',
     playerSummaryList: r.playerSummaryList,
   };
+}
+
+/** Colores del fondo del título de la Planilla 90 (se cambian tocando el título). */
+export const PLANILLA90_TITLE_COLORS: { bg: string; text: string; label: string }[] = [
+  { bg: '', text: '#000000', label: 'blanco' },
+  { bg: '#b91c1c', text: '#ffffff', label: 'rojo' },
+  { bg: '#15803d', text: '#ffffff', label: 'verde' },
+  { bg: '#fdf0c8', text: '#000000', label: 'crema' },
+];
+
+export function getPlanilla90TitleColor(bg?: string) {
+  return PLANILLA90_TITLE_COLORS.find((c) => c.bg === (bg || '')) || PLANILLA90_TITLE_COLORS[0];
+}
+
+export function getNextPlanilla90TitleColor(bg?: string): string {
+  const i = PLANILLA90_TITLE_COLORS.findIndex((c) => c.bg === (bg || ''));
+  return PLANILLA90_TITLE_COLORS[(i + 1) % PLANILLA90_TITLE_COLORS.length].bg;
 }
 
 /** Líneas jugadas = suma de los multiplicadores de las columnas. */
