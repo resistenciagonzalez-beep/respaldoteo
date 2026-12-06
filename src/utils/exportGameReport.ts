@@ -200,6 +200,8 @@ export function buildGameDocumentHtml(rawItem: GameSequenceItem): string {
     const winRows = getPlanilla90WinningRows(p90, getActiveSeqEntry(p90));
     const bingoRow = winRows.bingoRow ?? item.rowLeader;
     const drawn = new Set(item.drawnBallsPlayed || []);
+    // Números subrayados en JUEGO durante la partida: salen marcados igual que en la planilla
+    const marked = new Set(Array.isArray(p90.markedNumbers) ? p90.markedNumbers : []);
     sheetHtml = `
       <div style="margin-top: 16px; margin-bottom: 16px; background: #ffffff; border: 1.5px solid #fed7aa; border-radius: 10px; padding: 12px; overflow-x: auto;">
         <div style="font-size: 12px; font-weight: 900; color: #9a3412; margin-bottom: 8px; text-transform: uppercase;">
@@ -222,7 +224,14 @@ export function buildGameDocumentHtml(rawItem: GameSequenceItem): string {
               const isPf = rowNum === winRows.pfRow;
               const bg = isWinning ? '#fef3c7' : isAmbo ? '#e0f2fe' : isPf ? '#d1fae5' : rIdx % 2 === 0 ? '#fffaf5' : '#ffffff';
               const nums = getRowNumbers(rowNum)
-                .map((n) => `<span style="${drawn.has(n) ? 'color:#dc2626;' : ''}">${n}</span>`)
+                .map((n) => {
+                  const st = drawn.has(n)
+                    ? 'color:#ffffff;background:#dc2626;border-radius:3px;padding:0 2px;'
+                    : marked.has(n)
+                    ? 'background:rgba(239,68,68,0.45);box-shadow:inset 0 -2px 0 rgba(185,28,28,0.75);border-radius:3px;padding:0 2px;'
+                    : '';
+                  return `<span style="${st}">${n}</span>`;
+                })
                 .join(' · ');
               return `
                 <tr style="background: ${bg};">
