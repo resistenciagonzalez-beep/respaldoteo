@@ -23,6 +23,7 @@ import {
   Save,
   Settings,
   ShieldCheck,
+  Trash2,
   Undo,
 } from 'lucide-react';
 import type { AppUser, Ball, BingoSheetData, BingoSheetPlayer, PlayerSummarySnapshotItem } from '../../types';
@@ -351,6 +352,31 @@ export const Planilla90: React.FC<Planilla90Props> = ({
       ),
     }));
   };
+
+  /**
+   * Vaciar cartón (igual que en la Planilla 75): quita los jugadores de todas las casillas y
+   * reinicia los pagos. Los jugadores, la secuencia y los números marcados se quedan.
+   * Antes de vaciar guarda la planilla para "Mismos". Se puede Deshacer.
+   */
+  const executeClearAllCells = () => {
+    const current = sheetRef.current;
+    if (current.columns.some((col) => col.cells.some((c) => c.playerId || c.playerName))) {
+      savePreviousPlanilla90(current);
+    }
+    update((prev) => {
+      const cleared = clearPlanilla90Cells(prev, true);
+      return { ...cleared, markedNumbers: prev.markedNumbers, playerSummaryList: prev.playerSummaryList };
+    });
+    notify('Todas las casillas han sido vaciadas y se reiniciaron los pagos (puedes Deshacer si fue un error)');
+  };
+
+  const handleClearAllCells = () =>
+    askConfirm({
+      title: '¿Vaciar cartón?',
+      message: 'Se quitarán los jugadores de todas las casillas de la planilla actual. Los jugadores, la secuencia y los números marcados se quedan.',
+      confirmLabel: 'Sí, vaciar todo',
+      onConfirm: executeClearAllCells,
+    });
 
   // ---------- Columnas ----------
   const setColumnMultiplier = (cIdx: number, m: number) =>
@@ -710,6 +736,9 @@ export const Planilla90: React.FC<Planilla90Props> = ({
         </button>
         <button type="button" onClick={handleUndo} disabled={undoCount === 0} className={`${tb} bg-white text-slate-800 border-slate-300 disabled:opacity-40`} title="Deshacer">
           <Undo className="w-3.5 h-3.5" /> Deshacer
+        </button>
+        <button type="button" onClick={handleClearAllCells} className={`${tb} bg-rose-100 text-rose-900 border-rose-300`} title="Vaciar todas las casillas del cartón">
+          <Trash2 className="w-3.5 h-3.5" />
         </button>
         {onSaveCurrentGame && (
           <button type="button" onClick={handleSave} disabled={isSaving} className={`${tb} bg-emerald-600 text-white border-emerald-700 disabled:opacity-60`} title="Guardar la partida">
