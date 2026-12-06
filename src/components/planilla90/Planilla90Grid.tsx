@@ -7,6 +7,7 @@
  *  - En la galería / panel admin, solo para ver una partida guardada.
  */
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { X } from 'lucide-react';
 import type { BingoSheetData, CustomSequenceEntry } from '../../types';
 import {
   PLANILLA90_ROWS,
@@ -30,6 +31,8 @@ interface Planilla90GridProps {
   onSeqChange?: (slot: number, field: Planilla90SeqField, value: string) => void;
   /** Tocar un número de JUEGO para subrayarlo (o quitarle la marca) */
   onNumberClick?: (num: number) => void;
+  /** Botoncito para desmarcar todos los números de JUEGO */
+  onClearMarks?: () => void;
 }
 
 /** Filas que se ven en la SECUENCIA (más altas que las de la planilla para que las bolas se lean bien). */
@@ -56,6 +59,7 @@ export const Planilla90Grid: React.FC<Planilla90GridProps> = ({
   onHeaderClick,
   onSeqChange,
   onNumberClick,
+  onClearMarks,
 }) => {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const bodyRef = useRef<HTMLDivElement | null>(null);
@@ -154,8 +158,18 @@ export const Planilla90Grid: React.FC<Planilla90GridProps> = ({
         className="grid border-b-[3px] border-black bg-slate-100 text-center"
         style={{ gridTemplateColumns: gridCols, fontSize: `${headerFontPx}px` }}
       >
-        <div className="flex items-center justify-center border-r-[3px] border-black bg-black text-white font-black tracking-wider" style={{ fontSize: '0.9em' }}>
+        <div className="relative flex items-center justify-center border-r-[3px] border-black bg-black text-white font-black tracking-wider" style={{ fontSize: '0.9em' }}>
           JUEGO
+          {onClearMarks && marked.size > 0 && (
+            <button
+              type="button"
+              onClick={onClearMarks}
+              className="no-print absolute right-[2px] top-[2px] p-[2px] rounded bg-red-600 text-white leading-none cursor-pointer hover:bg-red-500 active:scale-95"
+              title="Desmarcar todos los números de JUEGO"
+            >
+              <X style={{ width: `${Math.max(10, Math.round(fontPx * 0.55))}px`, height: `${Math.max(10, Math.round(fontPx * 0.55))}px` }} strokeWidth={4} />
+            </button>
+          )}
         </div>
         {sheet.columns.map((col, cIdx) => {
           const mult = Number(col.multiplier) || 1;

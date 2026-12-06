@@ -152,6 +152,7 @@ export interface BingoSheetData {
   activeSeqSlot?: number; // Casilla de la secuencia que corresponde a la partida en curso
   markedNumbers?: number[]; // Números subrayados en JUEGO, en el orden en que se marcaron
   titleBgColor?: string; // Planilla 90: color del fondo del título ('' = blanco)
+  marksCarriedCount?: number; // Planilla 90: cuántos números marcados vienen de la partida anterior
 }
 
 // Work Shift / Turno of an operator
