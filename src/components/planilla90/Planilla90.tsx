@@ -59,6 +59,7 @@ import {
   savePreviousPlanilla90,
 } from '../../utils/planilla90Storage';
 import { Planilla90Grid, type Planilla90SeqField } from './Planilla90Grid';
+import { isStorageHydrated, waitForStorageHydration } from '../../utils/safeStorage';
 import { Planilla90SummaryBar } from './Planilla90SummaryBar';
 import { Planilla90WinnersBanner } from './Planilla90WinnersBanner';
 import { Planilla90Panel, type Planilla90RateField, type Planilla90ToggleField } from './Planilla90Panel';
@@ -185,9 +186,32 @@ export const Planilla90: React.FC<Planilla90Props> = ({
 
   // Guardado automático local de la planilla y de los saldos
 
+  // Al abrir o recargar la plataforma, lo anotado se lee del dispositivo (IndexedDB), que tarda un
+  // momento en cargar. Mientras tanto NO se guarda nada (si no, la planilla vacía taparía lo anotado).
+  // Cuando termina de cargar, se trae la planilla y los saldos guardados.
+  const [storageReady, setStorageReady] = useState<boolean>(() => isStorageHydrated());
+  const initialSheetRef = useRef(sheet);
+  const initialBalancesRef = useRef(balances);
   useEffect(() => {
+    if (storageReady) return;
+    let alive = true;
+    void waitForStorageHydration()
+      .catch(() => {})
+      .then(() => {
+        if (!alive) return;
+        setSheet((cur) => (cur === initialSheetRef.current ? loadPlanilla90() : cur));
+        setBalances((cur) => (cur === initialBalancesRef.current ? loadPlanilla90Balances() : cur));
+        setStorageReady(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [storageReady]);
+
+  useEffect(() => {
+    if (!storageReady) return;
     savePlanilla90Balances(balances);
-  }, [balances]);
+  }, [balances, storageReady]);
 
   const notify = useCallback((msg: string) => {
     setToast(msg);
@@ -236,11 +260,12 @@ export const Planilla90: React.FC<Planilla90Props> = ({
 
   // Guardado automático local: la planilla junto con el resumen de jugadores (lo usa "Nueva partida")
   useEffect(() => {
+    if (!storageReady) return;
     savePlanilla90({
       ...sheet,
       playerSummaryList: toSnapshotSummaries(summaries),
     });
-  }, [sheet, summaries]);
+  }, [sheet, summaries, storageReady]);
 
   // Nueva partida: guarda la planilla para "Mismos", pasa los saldos y deja las casillas vacías
   useEffect(() => {
