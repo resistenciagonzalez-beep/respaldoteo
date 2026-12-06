@@ -195,15 +195,18 @@ export const PLANILLA90_TITLE_COLORS: { bg: string; text: string; label: string 
   { bg: '', text: '#000000', label: 'blanco' },
   { bg: '#b91c1c', text: '#ffffff', label: 'rojo' },
   { bg: '#15803d', text: '#ffffff', label: 'verde' },
-  { bg: '#fdf0c8', text: '#000000', label: 'crema' },
+  { bg: '#f0d39b', text: '#000000', label: 'crema' },
 ];
 
+// El crema de antes era muy claro y no se notaba: se cambia por el nuevo.
+const fixTitleBg = (bg?: string) => (bg === '#fdf0c8' ? '#f0d39b' : bg || '');
+
 export function getPlanilla90TitleColor(bg?: string) {
-  return PLANILLA90_TITLE_COLORS.find((c) => c.bg === (bg || '')) || PLANILLA90_TITLE_COLORS[0];
+  return PLANILLA90_TITLE_COLORS.find((c) => c.bg === fixTitleBg(bg)) || PLANILLA90_TITLE_COLORS[0];
 }
 
 export function getNextPlanilla90TitleColor(bg?: string): string {
-  const i = PLANILLA90_TITLE_COLORS.findIndex((c) => c.bg === (bg || ''));
+  const i = PLANILLA90_TITLE_COLORS.findIndex((c) => c.bg === fixTitleBg(bg));
   return PLANILLA90_TITLE_COLORS[(i + 1) % PLANILLA90_TITLE_COLORS.length].bg;
 }
 
