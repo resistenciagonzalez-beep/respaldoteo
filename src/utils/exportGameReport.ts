@@ -103,6 +103,171 @@ export async function exportElementAsJpg(
   }
 }
 
+// html2canvas no entiende los colores modernos (oklch, oklab...) que usa la plataforma.
+// Antes de dibujar la copia se pasan a rgba: así la imagen sale con los mismos colores.
+const MODERN_COLOR_RE = /(oklch|oklab|lab|lch|hwb|color-mix|color)\((?:[^()]|\([^()]*\))*\)/g;
+const COLOR_PROPS = [
+  'color',
+  'background-color',
+  'border-top-color',
+  'border-right-color',
+  'border-bottom-color',
+  'border-left-color',
+  'outline-color',
+  'text-decoration-color',
+  'fill',
+  'stroke',
+  '-webkit-text-stroke-color',
+  '-webkit-text-fill-color',
+  'box-shadow',
+  'text-shadow',
+  'background-image',
+  'caret-color',
+  'column-rule-color',
+];
+
+function makeColorConverter(): (c: string) => string {
+  const cv = document.createElement('canvas');
+  cv.width = 1;
+  cv.height = 1;
+  const ctx = cv.getContext('2d', { willReadFrequently: true });
+  const cache = new Map<string, string>();
+  return (c: string) => {
+    const hit = cache.get(c);
+    if (hit) return hit;
+    if (!ctx) return 'rgba(0, 0, 0, 1)';
+    ctx.clearRect(0, 0, 1, 1);
+    ctx.fillStyle = '#000';
+    ctx.fillStyle = c;
+    ctx.fillRect(0, 0, 1, 1);
+    const d = ctx.getImageData(0, 0, 1, 1).data;
+    const out = `rgba(${d[0]}, ${d[1]}, ${d[2]}, ${+(d[3] / 255).toFixed(3)})`;
+    cache.set(c, out);
+    return out;
+  };
+}
+
+function convertModernColors(doc: Document, root: HTMLElement) {
+  const win = doc.defaultView;
+  if (!win) return;
+  const toRgb = makeColorConverter();
+  const nodes = [root, ...Array.from(root.querySelectorAll<HTMLElement>('*'))];
+  for (const node of nodes) {
+    if (!node.style) continue;
+    const cs = win.getComputedStyle(node);
+    for (const prop of COLOR_PROPS) {
+      const v = cs.getPropertyValue(prop);
+      MODERN_COLOR_RE.lastIndex = 0;
+      if (v && MODERN_COLOR_RE.test(v)) {
+        MODERN_COLOR_RE.lastIndex = 0;
+        node.style.setProperty(prop, v.replace(MODERN_COLOR_RE, (m) => toRgb(m)), 'important');
+      }
+    }
+  }
+}
+
+// Propiedades de estilo que no cambian cómo se ve una foto fija (se omiten para que la copia pese menos)
+const SNAPSHOT_SKIP_PROPS =
+  /^(transition|animation|scroll-|view-transition|will-change|contain-intrinsic|offset|math-|ruby|text-emphasis|anchor|position-try|position-anchor|position-area|position-visibility|timeline|view-timeline|scroll-timeline|interpolate|field-sizing|overlay|speak|app-region|-webkit-tap|-webkit-user-drag|-webkit-line-break|-webkit-mask|mask|cursor|caret|accent|color-scheme|-webkit-highlight|-webkit-locale|-webkit-rtl|-webkit-print|-webkit-user-modify|shape-|counter-|page|orphans|widows|break-|hyphenate|initial-letter|reading-|dynamic-range|forced-color|print-color|font-palette|font-optical|font-language|object-view|backface|perspective|resize|user-select|-webkit-user-select|touch-action|pointer-events|content-visibility|container|scrollbar|overscroll)/;
+
+/**
+ * Foto exacta usando el mismo dibujo del navegador (SVG con la copia de la planilla y sus estilos).
+ * Sale idéntica a la pantalla: mismas letras, colores y posiciones.
+ */
+async function renderElementWithBrowser(element: HTMLElement, scale: number): Promise<HTMLCanvasElement> {
+  const rect = element.getBoundingClientRect();
+  const W = Math.max(1, Math.ceil(rect.width));
+  const H = Math.max(1, Math.ceil(rect.height));
+  const clone = element.cloneNode(true) as HTMLElement;
+  const originals = [element, ...Array.from(element.querySelectorAll<HTMLElement>('*'))];
+  const copies = [clone, ...Array.from(clone.querySelectorAll<HTMLElement>('*'))];
+  for (let i = 0; i < originals.length; i++) {
+    const o = originals[i];
+    const c = copies[i];
+    if (!c || !(c as HTMLElement).setAttribute) continue;
+    if (o.classList?.contains('no-print')) {
+      c.setAttribute('style', 'display:none');
+      continue;
+    }
+    const cs = getComputedStyle(o);
+    let css = '';
+    for (let k = 0; k < cs.length; k++) {
+      const prop = cs[k];
+      if (SNAPSHOT_SKIP_PROPS.test(prop)) continue;
+      css += `${prop}:${cs.getPropertyValue(prop)};`;
+    }
+    c.setAttribute('style', css);
+    c.removeAttribute('class');
+    if (o instanceof HTMLInputElement) c.setAttribute('value', o.value);
+    if (o instanceof HTMLTextAreaElement) c.textContent = o.value;
+  }
+  const wrap = document.createElement('div');
+  wrap.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml');
+  wrap.style.cssText = `width:${W}px;height:${H}px;`;
+  wrap.appendChild(clone);
+  const xml = new XMLSerializer().serializeToString(wrap);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><foreignObject x="0" y="0" width="100%" height="100%">${xml}</foreignObject></svg>`;
+  const img = new Image();
+  await new Promise<void>((resolve, reject) => {
+    img.onload = () => resolve();
+    img.onerror = () => reject(new Error('No se pudo dibujar la planilla'));
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  });
+  await new Promise((r) => setTimeout(r, 50));
+  const canvas = document.createElement('canvas');
+  canvas.width = W * scale;
+  canvas.height = H * scale;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Sin lienzo');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.scale(scale, scale);
+  ctx.drawImage(img, 0, 0);
+  // Algunos navegadores (Safari) bloquean leer este dibujo: se prueba aquí para pasar al plan B
+  canvas.toDataURL('image/jpeg', 0.1);
+  return canvas;
+}
+
+/**
+ * Descarga una IMAGEN (JPG) de una parte visible de la plataforma, por ejemplo la planilla completa.
+ * Los botones marcados con "no-print" no salen en la imagen.
+ */
+export async function downloadLiveElementAsJpg(element: HTMLElement, filename: string): Promise<void> {
+  let canvas: HTMLCanvasElement;
+  try {
+    canvas = await renderElementWithBrowser(element, 2);
+  } catch (err) {
+    console.warn('Foto exacta no disponible en este navegador, se usa el método alterno:', err);
+    canvas = await renderElementWithHtml2Canvas(element);
+  }
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.95);
+  const link = document.createElement('a');
+  link.href = dataUrl;
+  link.download = filename.endsWith('.jpg') ? filename : `${filename}.jpg`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
+
+/** Plan B (navegadores que no permiten la foto exacta): html2canvas con los colores convertidos. */
+async function renderElementWithHtml2Canvas(element: HTMLElement): Promise<HTMLCanvasElement> {
+  const html2canvas = await loadHtml2Canvas();
+  return html2canvas(element, {
+    scale: 2,
+    useCORS: true,
+    backgroundColor: '#ffffff',
+    logging: false,
+    ignoreElements: (el: Element) => el.classList?.contains('no-print') ?? false,
+    onclone: (doc: Document, cloned: HTMLElement) => {
+      // Sin esto html2canvas baja las letras de su lugar
+      const fix = doc.createElement('style');
+      fix.textContent = 'img{display:inline-block !important;}';
+      doc.head.appendChild(fix);
+      convertModernColors(doc, cloned);
+    },
+  });
+}
+
 /**
  * Capture an HTML element and generate a downloadable PDF document
  */
