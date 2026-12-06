@@ -186,6 +186,8 @@ export function normalizePlanilla90(raw: unknown): BingoSheetData {
       ? r.markedNumbers.filter((n, i, arr) => Number.isInteger(n) && n >= 1 && n <= 90 && arr.indexOf(n) === i)
       : [],
     titleBgColor: typeof r.titleBgColor === 'string' ? r.titleBgColor : '',
+    marksCarriedCount:
+      typeof r.marksCarriedCount === 'number' && r.marksCarriedCount > 0 ? Math.floor(r.marksCarriedCount) : 0,
     playerSummaryList: r.playerSummaryList,
   };
 }
@@ -429,15 +431,26 @@ export function getPlanilla90Summaries(
   });
 }
 
-/** Planilla para la próxima partida: mismas columnas y jugadores, casillas vacías. */
+/**
+ * Planilla para la próxima partida: mismas columnas y jugadores, casillas vacías.
+ * Los números ya marcados en JUEGO se quedan marcados (se quitan con "Desmarcar todos").
+ */
 export function clearPlanilla90Cells(sheet: BingoSheetData, keepPlayers: boolean): BingoSheetData {
+  const marks = Array.isArray(sheet.markedNumbers) ? sheet.markedNumbers : [];
   return {
     ...sheet,
     players: keepPlayers ? sheet.players.map((p) => ({ ...p, paid: false })) : [],
     columns: sheet.columns.map((col) => ({ ...col, cells: emptyCells() })),
     playerSummaryList: undefined,
-    markedNumbers: [],
+    markedNumbers: [...marks],
+    // Los que vienen de antes no cuentan para la secuencia de la partida nueva
+    marksCarriedCount: marks.length,
   };
+}
+
+/** Desmarca todos los números de JUEGO (la secuencia ya anotada no se toca). */
+export function clearPlanilla90Marks(sheet: BingoSheetData): BingoSheetData {
+  return { ...sheet, markedNumbers: [], marksCarriedCount: 0 };
 }
 
 /**
@@ -478,9 +491,13 @@ export function deriveSequenceFromMarks(
 export function togglePlanilla90Mark(sheet: BingoSheetData, num: number): BingoSheetData {
   if (!Number.isInteger(num) || num < 1 || num > 90) return sheet;
   const prevMarks = Array.isArray(sheet.markedNumbers) ? sheet.markedNumbers : [];
-  const marks = prevMarks.includes(num) ? prevMarks.filter((n) => n !== num) : [...prevMarks, num];
+  const removedAt = prevMarks.indexOf(num);
+  const marks = removedAt >= 0 ? prevMarks.filter((n) => n !== num) : [...prevMarks, num];
+  // Números que vienen marcados de la partida anterior: se ven, pero no arman la secuencia nueva
+  let carried = Math.min(Math.max(0, sheet.marksCarriedCount || 0), prevMarks.length);
+  if (removedAt >= 0 && removedAt < carried) carried -= 1;
   const slot = sheet.activeSeqSlot ?? getFirstEmptySeqSlot(sheet.customSeqEntries);
-  const derived = deriveSequenceFromMarks(marks, {
+  const derived = deriveSequenceFromMarks(marks.slice(carried), {
     pf: Boolean(sheet.pfEnabled),
     ambo: Boolean(sheet.amboEnabled),
     bingo: sheet.bingoEnabled !== false,
@@ -497,7 +514,8 @@ export function togglePlanilla90Mark(sheet: BingoSheetData, num: number): BingoS
   return {
     ...sheet,
     markedNumbers: marks,
+    marksCarriedCount: carried,
     customSeqEntries: entries,
-    activeSeqSlot: isEmpty && marks.length === 0 ? undefined : slot,
+    activeSeqSlot: isEmpty && marks.length === carried ? undefined : slot,
   };
 }
