@@ -320,6 +320,28 @@ function initConnectionMonitor(): void {
     void retryAllFailedAndPendingGamesNow();
   });
 
+  // Al volver a la app (celular desbloqueado, pestaña visible) o al volver internet:
+  // se revisa que la escucha en vivo siga viva y se trae lo nuevo.
+  const onBackToApp = (force: boolean) => {
+    if (!sessionCtx || savedGamesSubscribers.size === 0) return;
+    const awayMs = hiddenSinceMs ? Date.now() - hiddenSinceMs : 0;
+    hiddenSinceMs = 0;
+    if (force || lastSyncFailed || !activeTodayUnsubscribe || awayMs > 60000 || Date.now() - lastSyncOkAt > 10 * 60 * 1000) {
+      recoverRemoteSync(force || awayMs > 60000);
+    }
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      hiddenSinceMs = Date.now();
+    } else {
+      onBackToApp(false);
+    }
+  });
+  window.addEventListener('pageshow', (e) => {
+    if ((e as PageTransitionEvent).persisted) onBackToApp(true);
+  });
+  window.addEventListener('online', () => onBackToApp(true));
+
   window.addEventListener('offline', () => {
     console.warn('[CONNECTION_MONITOR] Sin conexión a Internet. Modo Offline-First activo (IndexedDB).');
     updateSyncStatus({
@@ -1252,6 +1274,100 @@ let activeSyncRun: Promise<void> | null = null;
 let syncGeneration = 0;
 let lastAdminPeriodicSyncAt = 0;
 
+// ---------- Auto-recuperación de la sincronización ----------
+// Si la conexión con la nube se cae un momento (celular en segundo plano, señal débil, internet
+// que vuelve), la escucha en vivo de Firestore muere y antes no se volvía a intentar hasta recargar
+// la página: la galería de la operadora quedaba en 0. Ahora se reintenta sola.
+let syncRecoveryTimer: ReturnType<typeof setTimeout> | null = null;
+let syncFailureCount = 0;
+let lastSyncOkAt = 0;
+let lastSyncFailed = false;
+let lastOperatorIntegrityAt = 0;
+let hiddenSinceMs = 0;
+const OPERATOR_INTEGRITY_RECHECK_MS = 30 * 60 * 1000;
+
+function scheduleSyncRecovery(reason: string): void {
+  lastSyncFailed = true;
+  if (syncRecoveryTimer || typeof window === 'undefined') return;
+  const delay = Math.min(60000, 3000 * Math.pow(2, Math.min(syncFailureCount, 5)));
+  syncFailureCount++;
+  console.info('[SYNC] Reintentando sincronizar en ' + Math.round(delay / 1000) + 's (' + reason + ')');
+  syncRecoveryTimer = setTimeout(() => {
+    syncRecoveryTimer = null;
+    recoverRemoteSync(false);
+  }, delay);
+}
+
+/** Vuelve a levantar la escucha de hoy y trae lo que falte (sin descargar todo otra vez). */
+function recoverRemoteSync(forceListener: boolean): void {
+  if (!sessionCtx || typeof window === 'undefined' || savedGamesSubscribers.size === 0) return;
+  if (forceListener || !activeTodayUnsubscribe) startTodayListener(true);
+  void runSyncCycle();
+}
+
+function markSyncOk(): void {
+  syncFailureCount = 0;
+  lastSyncFailed = false;
+  lastSyncOkAt = Date.now();
+  if (syncRecoveryTimer) {
+    clearTimeout(syncRecoveryTimer);
+    syncRecoveryTimer = null;
+  }
+}
+
+/**
+ * Operadoras: compara (con un conteo barato) cuántas partidas suyas hay en la nube contra las
+ * que tiene el dispositivo. Si faltan (por ejemplo, el celular borró su copia local), se descargan.
+ */
+async function operatorCacheLooksIncomplete(generation: number): Promise<boolean> {
+  if (!sessionCtx || sessionCtx.isAdmin) return false;
+  const uid = sessionCtx.uid;
+  try {
+    const snap = await getCountFromServer(query(collection(db, 'saved_games'), where('ownerUid', '==', uid)));
+    if (generation !== syncGeneration) return false;
+    const serverCount = snap.data().count;
+    let localSynced = 0;
+    firestoreGamesMemoryStore.forEach((g, id) => {
+      if (!g || g.ownerUid !== uid) return;
+      const task = syncQueueMap.get(id);
+      if (!task || task.status === 'synced') localSynced++;
+    });
+    if (serverCount > localSynced) {
+      console.info('[SYNC] Faltan partidas de la operadora en este dispositivo (' + localSynced + ' de ' + serverCount + '). Se completan.');
+      return true;
+    }
+    return false;
+  } catch (err) {
+    console.warn('[SYNC] Conteo de partidas no disponible:', err);
+    return false;
+  }
+}
+
+/**
+ * Botón de actualizar de la galería: vuelve a traer de la nube TODAS las partidas visibles
+ * para esta sesión (operadora: las suyas). Arregla una galería vacía o incompleta.
+ */
+export async function forceFullResyncForCurrentSession(): Promise<void> {
+  if (!sessionCtx || typeof window === 'undefined') return;
+  syncGeneration++;
+  activeSyncRun = null;
+  startTodayListener(true);
+  const generation = syncGeneration;
+  try {
+    await runFullSync(generation, 0);
+    if (generation === syncGeneration) {
+      markSyncOk();
+      lastOperatorIntegrityAt = Date.now();
+      broadcastMemoryStoreToSubscribers();
+    }
+  } catch (err) {
+    console.warn('[SYNC] Actualización completa pendiente:', err);
+    updateSyncStatus({ isFirestoreReachable: false });
+    scheduleSyncRecovery('actualización manual');
+    throw err;
+  }
+}
+
 function notifySavedGamesSubscribers(emitWindowEvent: boolean): void {
   cachedSortedGames = sortGamesChronologicallyDesc(Array.from(firestoreGamesMemoryStore.values()));
   syncTemporaryLocalCache(cachedSortedGames);
@@ -1589,6 +1705,7 @@ async function runSyncCycle(): Promise<void> {
           hintMs > (meta.lastHintMs || 0);
         if (needsFull) {
           await runFullSync(generation, hintMs);
+          lastOperatorIntegrityAt = Date.now();
         } else {
           try {
             await runOperatorDeltaSync(generation);
@@ -1596,12 +1713,25 @@ async function runSyncCycle(): Promise<void> {
             console.warn('[SYNC] Revisión rápida no disponible, se usa descarga completa:', deltaErr);
             if (generation === syncGeneration) await runFullSync(generation, hintMs);
           }
+          // Garantía: si al dispositivo le faltan partidas de la operadora, se completan
+          if (generation === syncGeneration && Date.now() - lastOperatorIntegrityAt > OPERATOR_INTEGRITY_RECHECK_MS) {
+            lastOperatorIntegrityAt = Date.now();
+            if (await operatorCacheLooksIncomplete(generation)) {
+              if (generation === syncGeneration) await runFullSync(generation, hintMs);
+            }
+          }
         }
       }
-      if (generation === syncGeneration) broadcastMemoryStoreToSubscribers();
+      if (generation === syncGeneration) {
+        markSyncOk();
+        broadcastMemoryStoreToSubscribers();
+      }
     } catch (err) {
       console.warn('[SYNC] Sincronización de partidas pendiente:', err);
-      if (generation === syncGeneration) updateSyncStatus({ isFirestoreReachable: false });
+      if (generation === syncGeneration) {
+        updateSyncStatus({ isFirestoreReachable: false });
+        scheduleSyncRecovery('error al sincronizar');
+      }
     } finally {
       if (generation === syncGeneration) activeSyncRun = null;
     }
@@ -1611,10 +1741,10 @@ async function runSyncCycle(): Promise<void> {
   return run;
 }
 
-function startTodayListener(): void {
+function startTodayListener(force = false): void {
   if (!sessionCtx) return;
   const today = getCurrentLocalDateKey();
-  if (activeTodayUnsubscribe && activeTodayKey === today) return;
+  if (!force && activeTodayUnsubscribe && activeTodayKey === today) return;
   if (activeTodayUnsubscribe) {
     try {
       activeTodayUnsubscribe();
@@ -1635,6 +1765,7 @@ function startTodayListener(): void {
       (snapshot) => {
         if (generation !== syncGeneration) return;
         updateSyncStatus({ isFirestoreReachable: true });
+        syncFailureCount = 0;
         let hasRemoved = false;
         snapshot.docChanges().forEach((change) => {
           if (change.type === 'removed') {
@@ -1649,10 +1780,19 @@ function startTodayListener(): void {
       (error) => {
         console.warn('[SYNC] Escucha en vivo de hoy pendiente:', error);
         updateSyncStatus({ isFirestoreReachable: false });
+        // La escucha murió: se marca como cerrada para que se vuelva a abrir sola
+        if (generation === syncGeneration) {
+          activeTodayUnsubscribe = null;
+          activeTodayKey = '';
+          scheduleSyncRecovery('escucha en vivo');
+        }
       }
     );
   } catch (err) {
     console.warn('[SYNC] No se pudo iniciar la escucha en vivo:', err);
+    activeTodayUnsubscribe = null;
+    activeTodayKey = '';
+    scheduleSyncRecovery('no se pudo abrir la escucha');
   }
 }
 
