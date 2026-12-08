@@ -34,6 +34,7 @@ import {
   getPreviousDateKey,
   reorganizeAndHealAllStoredGames,
   hydrateAllHistoricalGamesInPages,
+  forceFullResyncForCurrentSession,
   subscribeToSavedGamesFirestore,
   subscribeToUsersCentralized,
   sanitizeOperatorFolderName,
@@ -139,6 +140,20 @@ export const SavedGamesGalleryModal: React.FC<SavedGamesGalleryModalProps> = ({
   const handleManualReorganize = async () => {
     if (isReorganizing) return;
     setIsReorganizing(true);
+    if (!isAdmin) {
+      // Operadoras: el botón vuelve a traer de la nube todas sus partidas (arregla la galería en 0)
+      try {
+        await forceFullResyncForCurrentSession();
+        setReorganizeFeedback({ count: 0, total: 0, message: 'Listo: se actualizaron tus partidas desde la nube.' });
+      } catch {
+        setReorganizeFeedback({ count: 0, total: 0, message: 'No hay conexión con la nube en este momento. Se volverá a intentar solo.' });
+      } finally {
+        onRefreshGallery?.();
+        setIsReorganizing(false);
+        setTimeout(() => setReorganizeFeedback(null), 5000);
+      }
+      return;
+    }
     try {
       const res = await reorganizeAndHealAllStoredGames();
       setReorganizeFeedback({
@@ -718,11 +733,11 @@ export const SavedGamesGalleryModal: React.FC<SavedGamesGalleryModalProps> = ({
                 onClick={handleManualReorganize}
                 disabled={isReorganizing}
                 className="px-2.5 py-1 rounded-xl bg-amber-500/80 hover:bg-amber-500 text-white text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer border border-amber-300/40 shadow-xs disabled:opacity-50"
-                title="Auditar y reorganizar todas las partidas en sus subcarpetas por fecha exacta"
+                title={isAdmin ? 'Auditar y reorganizar todas las partidas en sus subcarpetas por fecha exacta' : 'Actualizar: volver a traer mis partidas desde la nube'}
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isReorganizing ? 'animate-spin' : ''}`} />
                 <span className="hidden sm:inline">
-                  {isReorganizing ? 'Reorganizando...' : 'Reorganizar Subcarpetas'}
+                  {isAdmin ? (isReorganizing ? 'Reorganizando...' : 'Reorganizar Subcarpetas') : isReorganizing ? 'Actualizando...' : 'Actualizar'}
                 </span>
               </button>
 
