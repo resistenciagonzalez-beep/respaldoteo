@@ -626,9 +626,13 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
 
   // Botón ✓ en DEBE de la barra de ganadores: pagó todo lo que debía (deuda anterior + casillas de esta partida).
   // Si después juega más casillas, solo esas nuevas vuelven a sumarse en DEBE.
+  const paidUndoDebtRef = useRef<Record<string, number>>({});
   const handleMarkPlayerDebePaid = (playerId: string, playerName: string) => {
     const cKey = getCanonicalPlayerKey(playerId, playerName);
     const pNameKey = playerName.toLowerCase().trim();
+    // Se recuerda lo que debía de antes por si luego se desmarca el pago
+    paidUndoDebtRef.current[cKey] =
+      playerCumulativeDebt[cKey] ?? playerCumulativeDebt[playerId] ?? playerCumulativeDebt[pNameKey] ?? playerCumulativeDebt[playerName] ?? 0;
     pushUndoSnapshot();
     setPlayerCumulativeDebt((prev) => {
       const updated = { ...prev, [cKey]: 0, [playerId]: 0, [pNameKey]: 0, [playerName]: 0 };
@@ -652,6 +656,52 @@ export const BingoSheetBuilder: React.FC<BingoSheetBuilderProps> = ({
       };
     });
     notify(`${playerName.toUpperCase()}: pago confirmado. DEBE en $0.00.`);
+  };
+
+  /** Desmarcar el pago confirmado (por si se marcó por error): sus casillas vuelven a quedar pendientes. */
+  const handleUnmarkPlayerDebePaid = (playerId: string, playerName: string) => {
+    const cKey = getCanonicalPlayerKey(playerId, playerName);
+    const pNameKey = playerName.toLowerCase().trim();
+    pushUndoSnapshot();
+    const prevDebt = paidUndoDebtRef.current[cKey];
+    if (prevDebt !== undefined) {
+      delete paidUndoDebtRef.current[cKey];
+      if (prevDebt > 0) {
+        setPlayerCumulativeDebt((prev) => {
+          const updated = { ...prev, [cKey]: prevDebt };
+          try {
+            safeSetItem('bingo_player_cumulative_debt_v2', JSON.stringify(updated));
+          } catch (err) {
+            console.warn('Error restoring debt:', err);
+          }
+          return updated;
+        });
+      }
+    }
+    setSheet((prev) => {
+      const isMine = (id?: string, name?: string) =>
+        id === playerId || Boolean(name && name.toLowerCase().trim() === pNameKey);
+      return {
+        ...prev,
+        players: prev.players.map((pl) => (isMine(pl.id, pl.name) ? { ...pl, paid: false } : pl)),
+        columns: prev.columns.map((col) => ({
+          ...col,
+          cells: col.cells.map((cell) => (isMine(cell.playerId, cell.playerName) ? { ...cell, isPaid: false } : cell)),
+        })),
+      };
+    });
+    notify(`${playerName.toUpperCase()}: se desmarcó el pago, vuelve a quedar pendiente.`);
+  };
+
+  const playerHasPaidCells = (playerId: string, playerName: string) => {
+    const nameKey = playerName.toLowerCase().trim();
+    return sheet.columns.some((col) =>
+      col.cells.some(
+        (cell) =>
+          cell.isPaid &&
+          (cell.playerId === playerId || Boolean(cell.playerName && cell.playerName.toLowerCase().trim() === nameKey))
+      )
+    );
   };
 
   // Reset individual player balance (Ganó = 0, Debe = 0, Total = 0)
@@ -5331,6 +5381,20 @@ const isCurrentMatchRow = activeSequenceRow === seqSlot;
                                   title={`Marcar como pagado lo que debe ${p.name.toUpperCase()} (deja DEBE en 0.00)`}
                                 >
                                   <Check style={{ width: '0.48em', height: '0.48em' }} strokeWidth={4} />
+                                </button>
+                              )}
+                              {/* Desmarcar el pago confirmado */}
+                              {p.debe <= 0 && playerHasPaidCells(p.id, p.name) && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleUnmarkPlayerDebePaid(p.id, p.name);
+                                  }}
+                                  className="no-print ml-[0.2em] p-[0.1em] rounded bg-slate-500 text-white hover:bg-slate-600 active:scale-95 leading-none flex items-center justify-center shadow-sm transition-all cursor-pointer flex-shrink-0"
+                                  title={`Desmarcar el pago de ${p.name.toUpperCase()} (vuelve a quedar pendiente)`}
+                                >
+                                  <RotateCcw style={{ width: '0.48em', height: '0.48em' }} strokeWidth={4} />
                                 </button>
                               )}
                             </div>

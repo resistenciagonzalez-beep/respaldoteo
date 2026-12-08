@@ -118,18 +118,25 @@ export const CellFitName: React.FC<{
       ctx.font = `900 100px ${family}`;
       // ancho por cada px de fuente (con margen por el contorno que lo hace más grueso)
       const widthPerPx = (t: string) => (ctx.measureText(t).width / 100) * 1.06;
-      // extraScale: tamaño propio del jugador (ajustado desde el panel); nunca pasa del alto de la casilla
+      // extraScale: tamaño propio del jugador (ajustado desde el panel con A− / A+)
       const scale = Math.max(0.75, Math.min(1.45, scalePercent / 100)) * extraScale;
+      // Con A+ el nombre puede crecer más: usa hasta el alto completo de la casilla (las letras
+      // mayúsculas no ocupan todo el alto de la fuente) y, si es largo, se angosta más en vez de cortarse.
+      const grow = Math.max(1, extraScale);
+      const minSqueeze = Math.max(0.4, CELL_NAME_MIN_SQUEEZE / grow);
 
       // Calcula tamaño, angostado y recorte para un juego de renglones
       const solve = (lines: string[], lineW: number) => {
         const n = lines.length;
         const maxH = n === 1 ? h * heightRatio : (h * 0.9) / (n * 0.95);
-        const hardMax = n === 1 ? h * 0.9 : (h * 0.96) / (n * 0.95);
+        const hardMax = (n === 1 ? h * Math.min(1.2, 0.9 * grow) : Math.min(h * 1.05, (h * 0.96 * grow) / (n * 0.95)));
         // tamaño a 100%: alto deseado, sin pasarse del ancho aun angostando al máximo
         const base = Math.min(maxH, w / Math.max(lineW * CELL_NAME_MIN_SQUEEZE, 0.01));
-        const px = Math.max(7, Math.min(base * scale, hardMax));
-        const squeeze = Math.max(CELL_NAME_MIN_SQUEEZE, Math.min(1, w / Math.max(px * lineW, 0.01)));
+        // con A+ el límite de ancho se calcula con el angostado extra permitido
+        const widthCap = w / Math.max(lineW * minSqueeze, 0.01);
+        // A− o normal: igual que siempre. A+: crece sin pasarse del ancho (angostando lo necesario).
+        const px = Math.max(7, extraScale > 1 ? Math.min(base * scale, hardMax, Math.max(base, widthCap)) : Math.min(base * scale, hardMax));
+        const squeeze = Math.max(minSqueeze, Math.min(1, w / Math.max(px * lineW, 0.01)));
         const overflow = px * lineW * squeeze > w + 0.5;
         // puntaje: alto real con penalización suave por angostar
         const score = base * Math.sqrt(Math.min(1, w / Math.max(base * lineW, 0.01)) || 1);
