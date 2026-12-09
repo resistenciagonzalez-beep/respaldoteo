@@ -37,6 +37,7 @@ import {
   PLANILLA90_MAX_MULTIPLIER,
   clearPlanilla90Cells,
   clearPlanilla90Marks,
+  setPlanilla90SeqEntry,
   createPlanilla90Column,
   getFirstCompletedRow,
   getFirstEmptySeqSlot,
@@ -483,16 +484,8 @@ export const Planilla90: React.FC<Planilla90Props> = ({
       notify('La bola debe ser del 1 al 90.');
       return;
     }
-    setSheet((prev) => {
-      const entries = { ...(prev.customSeqEntries || {}) };
-      const nextEntry = { ...(entries[slot] || {}), [field]: value };
-      if (nextEntry.pf === undefined && nextEntry.ambo === undefined && nextEntry.bingo === undefined && nextEntry.terna === undefined) {
-        delete entries[slot];
-      } else {
-        entries[slot] = nextEntry;
-      }
-      return { ...prev, customSeqEntries: entries, activeSeqSlot: slot };
-    });
+    // A mano se puede corregir cualquier partida sin que las marcas siguientes se escriban encima
+    setSheet((prev) => setPlanilla90SeqEntry(prev, slot, field, value));
   };
 
   const handleSetRate = (field: Planilla90RateField, value: number) =>

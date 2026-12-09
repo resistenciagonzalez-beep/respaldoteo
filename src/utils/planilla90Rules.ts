@@ -448,6 +448,31 @@ export function clearPlanilla90Cells(sheet: BingoSheetData, keepPlayers: boolean
   };
 }
 
+/**
+ * Escribir a mano una bola en la secuencia. No cambia cuál es la partida en curso (así las marcas
+ * siguientes no se escriben encima de una partida ya anotada), salvo cuando se empieza a anotar
+ * la partida nueva (la primera casilla vacía) y todavía no hay partida en curso.
+ */
+export function setPlanilla90SeqEntry(
+  sheet: BingoSheetData,
+  slot: number,
+  field: 'pf' | 'ambo' | 'bingo' | 'terna',
+  value: number | undefined
+): BingoSheetData {
+  const entries = { ...(sheet.customSeqEntries || {}) };
+  const nextEntry = { ...(entries[slot] || {}), [field]: value };
+  if (value === undefined) delete (nextEntry as Record<string, unknown>)[field];
+  const isEmpty =
+    nextEntry.pf === undefined && nextEntry.ambo === undefined && nextEntry.bingo === undefined && nextEntry.terna === undefined;
+  let activeSeqSlot = sheet.activeSeqSlot;
+  if (activeSeqSlot === undefined && !isEmpty && slot === getFirstEmptySeqSlot(sheet.customSeqEntries)) {
+    activeSeqSlot = slot;
+  }
+  if (isEmpty) delete entries[slot];
+  else entries[slot] = nextEntry;
+  return { ...sheet, customSeqEntries: entries, activeSeqSlot };
+}
+
 /** Desmarca todos los números de JUEGO (la secuencia ya anotada no se toca). */
 export function clearPlanilla90Marks(sheet: BingoSheetData): BingoSheetData {
   return { ...sheet, markedNumbers: [], marksCarriedCount: 0 };
@@ -497,14 +522,22 @@ export function togglePlanilla90Mark(sheet: BingoSheetData, num: number): BingoS
   let carried = Math.min(Math.max(0, sheet.marksCarriedCount || 0), prevMarks.length);
   if (removedAt >= 0 && removedAt < carried) carried -= 1;
   const slot = sheet.activeSeqSlot ?? getFirstEmptySeqSlot(sheet.customSeqEntries);
-  const derived = deriveSequenceFromMarks(marks.slice(carried), {
+  const opts = {
     pf: Boolean(sheet.pfEnabled),
     ambo: Boolean(sheet.amboEnabled),
     bingo: sheet.bingoEnabled !== false,
-  });
+  };
+  const prevCarried = Math.min(Math.max(0, sheet.marksCarriedCount || 0), prevMarks.length);
+  // Lo que el automático había puesto antes de esta marca: así se sabe qué valores escribió
+  // la operadora a mano (esos NUNCA se cambian ni se borran solos).
+  const before = deriveSequenceFromMarks(prevMarks.slice(prevCarried), opts);
+  const derived = deriveSequenceFromMarks(marks.slice(carried), opts);
   const entries = { ...(sheet.customSeqEntries || {}) };
   const entry = { ...(entries[slot] || {}) };
   (['pf', 'ambo', 'bingo'] as const).forEach((field) => {
+    const current = entry[field];
+    const isManual = current !== undefined && current !== before[field];
+    if (isManual) return;
     if (derived[field] !== undefined) entry[field] = derived[field];
     else delete entry[field];
   });
