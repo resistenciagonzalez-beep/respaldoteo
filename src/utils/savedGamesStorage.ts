@@ -1285,6 +1285,12 @@ let lastSyncFailed = false;
 let lastOperatorIntegrityAt = 0;
 let hiddenSinceMs = 0;
 const OPERATOR_INTEGRITY_RECHECK_MS = 30 * 60 * 1000;
+// Operadoras: cada 3 minutos (con la app abierta) se compara cuántas partidas de HOY hay en la nube
+// contra las del dispositivo. Es un conteo muy barato; si no coinciden, se traen las de hoy y ayer.
+const OPERATOR_TODAY_CHECK_MS = 3 * 60 * 1000;
+let lastOperatorTodayCheckAt = 0;
+let operatorRecentRefreshRun: Promise<void> | null = null;
+
 
 function scheduleSyncRecovery(reason: string): void {
   lastSyncFailed = true;
@@ -1303,6 +1309,90 @@ function recoverRemoteSync(forceListener: boolean): void {
   if (!sessionCtx || typeof window === 'undefined' || savedGamesSubscribers.size === 0) return;
   if (forceListener || !activeTodayUnsubscribe) startTodayListener(true);
   void runSyncCycle();
+  void refreshOperatorRecentGames();
+}
+
+/**
+ * Operadoras: trae DIRECTO de la nube sus partidas de hoy y de ayer, sin depender de la escucha
+ * en vivo ni de que otra revisión haya terminado. Garantiza que la carpeta de hoy esté completa.
+ */
+export function refreshOperatorRecentGames(): Promise<void> {
+  if (!sessionCtx || sessionCtx.isAdmin || typeof window === 'undefined') return Promise.resolve();
+  if (operatorRecentRefreshRun) return operatorRecentRefreshRun;
+  const ctx = sessionCtx;
+  const run = (async () => {
+    try {
+      const today = getCurrentLocalDateKey();
+      const days = [today, getPreviousDateKey(today)];
+      const colRef = collection(db, 'saved_games');
+      for (const day of days) {
+        const snap = await withTimeout(
+          getDocs(query(colRef, where('ownerUid', '==', ctx.uid), where('dailyDate', '==', day))),
+          30000,
+          'partidas del día'
+        );
+        if (!sessionCtx || sessionCtx.uid !== ctx.uid || sessionCtx.isAdmin) return;
+        updateSyncStatus({ isFirestoreReachable: true });
+        const serverIds = new Set<string>();
+        snap.docs.forEach((d) => {
+          serverIds.add(d.id);
+          ingestRemoteGameDoc(d.id, d.data() as GameSequenceItem);
+        });
+        firestoreGamesMemoryStore.forEach((g, id) => {
+          if (!serverIds.has(id) && g && g.ownerUid === ctx.uid && getGameNormalizedDateKey(g) === day) {
+            removeGameLocally(id);
+          }
+        });
+      }
+      lastOperatorTodayCheckAt = Date.now();
+      broadcastMemoryStoreToSubscribers();
+    } catch (err) {
+      console.warn('[SYNC] No se pudieron traer las partidas de hoy por ahora:', err);
+    } finally {
+      operatorRecentRefreshRun = null;
+    }
+  })();
+  operatorRecentRefreshRun = run;
+  return run;
+}
+
+/** Operadoras: conteo barato de sus partidas de hoy en la nube contra las del dispositivo. */
+async function operatorTodayLooksIncomplete(): Promise<boolean> {
+  if (!sessionCtx || sessionCtx.isAdmin) return false;
+  const uid = sessionCtx.uid;
+  const today = getCurrentLocalDateKey();
+  try {
+    const snap = await withTimeout(
+      getCountFromServer(
+        query(collection(db, 'saved_games'), where('ownerUid', '==', uid), where('dailyDate', '==', today))
+      ),
+      20000,
+      'conteo de hoy'
+    );
+    if (!sessionCtx || sessionCtx.uid !== uid) return false;
+    const serverCount = snap.data().count;
+    let localSynced = 0;
+    firestoreGamesMemoryStore.forEach((g, id) => {
+      if (!g || g.ownerUid !== uid || g.dailyDate !== today) return;
+      const task = syncQueueMap.get(id);
+      if (!task || task.status === 'synced') localSynced++;
+    });
+    if (serverCount !== localSynced) {
+      console.info('[SYNC] Partidas de hoy: ' + localSynced + ' en el dispositivo y ' + serverCount + ' en la nube. Se actualizan.');
+      return true;
+    }
+    return false;
+  } catch (err) {
+    console.info('[SYNC] Conteo de hoy no disponible por ahora:', err);
+    return false;
+  }
+}
+
+async function runOperatorTodayCheck(): Promise<void> {
+  lastOperatorTodayCheckAt = Date.now();
+  if (await operatorTodayLooksIncomplete()) {
+    await refreshOperatorRecentGames();
+  }
 }
 
 function markSyncOk(): void {
@@ -1323,7 +1413,11 @@ async function operatorCacheLooksIncomplete(generation: number): Promise<boolean
   if (!sessionCtx || sessionCtx.isAdmin) return false;
   const uid = sessionCtx.uid;
   try {
-    const snap = await getCountFromServer(query(collection(db, 'saved_games'), where('ownerUid', '==', uid)));
+    const snap = await withTimeout(
+      getCountFromServer(query(collection(db, 'saved_games'), where('ownerUid', '==', uid))),
+      20000,
+      'conteo de partidas'
+    );
     if (generation !== syncGeneration) return false;
     const serverCount = snap.data().count;
     let localSynced = 0;
@@ -1467,7 +1561,7 @@ async function fetchVisibleGamesPage(afterId: string | null): Promise<QuerySnaps
   constraints.push(orderBy(documentId()));
   if (afterId) constraints.push(startAfter(afterId));
   constraints.push(limit(SYNC_PAGE_SIZE));
-  return getDocs(query(colRef, ...constraints));
+  return withTimeout(getDocs(query(colRef, ...constraints)), 60000, 'página de partidas');
 }
 
 /**
@@ -1503,7 +1597,11 @@ async function runFullSync(generation: number, hintMs: number): Promise<void> {
   } catch (pageErr) {
     if (pages > 0 || generation !== syncGeneration || !sessionCtx || sessionCtx.isAdmin) throw pageErr;
     // Respaldo para operadoras: una sola consulta sin paginar
-    const snap = await getDocs(query(collection(db, 'saved_games'), where('ownerUid', '==', sessionCtx.uid)));
+    const snap = await withTimeout(
+      getDocs(query(collection(db, 'saved_games'), where('ownerUid', '==', sessionCtx.uid))),
+      90000,
+      'partidas de la operadora'
+    );
     if (generation !== syncGeneration) return;
     ingestDocs(snap.docs);
   }
@@ -1572,8 +1670,10 @@ async function applyRemoteDeletions(sinceMs: number, generation: number): Promis
 
 async function applyRemoteDeletionsUnsafe(sinceMs: number, generation: number): Promise<number> {
   const since = Math.max(0, sinceMs - SYNC_OVERLAP_MS);
-  const snap = await getDocs(
-    query(collection(db, 'deleted_games'), where('deletedAt', '>', Timestamp.fromMillis(since)))
+  const snap = await withTimeout(
+    getDocs(query(collection(db, 'deleted_games'), where('deletedAt', '>', Timestamp.fromMillis(since)))),
+    30000,
+    'registro de borrados'
   );
   if (generation !== syncGeneration) return sinceMs;
   let maxMs = sinceMs;
@@ -1596,8 +1696,10 @@ async function applyRemoteDeletionsUnsafe(sinceMs: number, generation: number): 
 async function runAdminDeltaSync(generation: number): Promise<void> {
   const meta = readSyncMeta();
   const since = Math.max(0, meta.lastServerUpdateMs - SYNC_OVERLAP_MS);
-  const snap = await getDocs(
-    query(collection(db, 'saved_games'), where('updatedAt', '>', Timestamp.fromMillis(since)))
+  const snap = await withTimeout(
+    getDocs(query(collection(db, 'saved_games'), where('updatedAt', '>', Timestamp.fromMillis(since)))),
+    60000,
+    'partidas nuevas'
   );
   if (generation !== syncGeneration) return;
   updateSyncStatus({ isFirestoreReachable: true });
@@ -1642,7 +1744,11 @@ async function runOperatorDeltaSync(generation: number): Promise<void> {
   const days = dayKeysBetween(meta.lastDeltaDay, today, 8);
   const colRef = collection(db, 'saved_games');
   for (const day of days) {
-    const snap = await getDocs(query(colRef, where('ownerUid', '==', ctx.uid), where('dailyDate', '==', day)));
+    const snap = await withTimeout(
+      getDocs(query(colRef, where('ownerUid', '==', ctx.uid), where('dailyDate', '==', day))),
+      30000,
+      'partidas del día'
+    );
     if (generation !== syncGeneration) return;
     updateSyncStatus({ isFirestoreReachable: true });
     const serverIds = new Set<string>();
@@ -1693,7 +1799,7 @@ async function runSyncCycle(): Promise<void> {
       } else {
         let hintMs = 0;
         try {
-          const hint = await getDoc(doc(db, 'sync_hints', sessionCtx!.uid));
+          const hint = await withTimeout(getDoc(doc(db, 'sync_hints', sessionCtx!.uid)), 15000, 'aviso de sincronización');
           if (hint.exists()) hintMs = timestampToMs(hint.data().fullResyncAt);
         } catch {
           hintMs = 0;
@@ -1803,7 +1909,16 @@ function startRemoteSync(): void {
   void runSyncCycle();
   if (!dayWatchTimer) {
     dayWatchTimer = setInterval(() => {
-      if (!sessionCtx || !activeTodayUnsubscribe) return;
+      if (!sessionCtx) return;
+      // Operadoras: revisión barata de las partidas de hoy cada 3 minutos (con la app abierta)
+      if (
+        !sessionCtx.isAdmin &&
+        Date.now() - lastOperatorTodayCheckAt > OPERATOR_TODAY_CHECK_MS &&
+        (typeof document === 'undefined' || document.visibilityState === 'visible')
+      ) {
+        void runOperatorTodayCheck();
+      }
+      if (!activeTodayUnsubscribe) return;
       if (activeTodayKey !== getCurrentLocalDateKey()) {
         startTodayListener();
         void runSyncCycle();
@@ -1862,6 +1977,8 @@ async function fetchAllSavedGamesDocsPaginated(
 export async function hydrateAllHistoricalGamesInPages(): Promise<void> {
   if (typeof window === 'undefined' || !sessionCtx) return;
   ensureSharedSavedGamesListener();
+  // Operadoras: al abrir la galería se traen directo sus partidas de hoy y ayer
+  void refreshOperatorRecentGames();
   await runSyncCycle();
 }
 
