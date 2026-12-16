@@ -158,7 +158,7 @@ export const Planilla90Grid: React.FC<Planilla90GridProps> = ({
         className="grid border-b-[3px] border-black bg-slate-100 text-center"
         style={{ gridTemplateColumns: gridCols, fontSize: `${headerFontPx}px` }}
       >
-        <div className="relative flex items-center justify-center border-r-[3px] border-black bg-black text-white font-black tracking-wider" style={{ fontSize: '0.9em' }}>
+        <div className="relative flex items-center justify-center border-r-[3px] border-black bg-black text-white font-black tracking-wider" style={{ fontSize: '1em' }}>
           JUEGO
           {onClearMarks && marked.size > 0 && (
             <button
@@ -174,7 +174,7 @@ export const Planilla90Grid: React.FC<Planilla90GridProps> = ({
         {sheet.columns.map((col, cIdx) => {
           const mult = Number(col.multiplier) || 1;
           const content = (
-            <span className="font-black text-black leading-none whitespace-nowrap" style={{ fontSize: `min(1.2em, ${mult >= 4 ? 17 : 20}cqw)` }}>
+            <span className="font-black text-black leading-none whitespace-nowrap" style={{ fontSize: `min(1.3em, ${mult >= 4 ? 18 : 21}cqw)` }}>
               {getMultiplierLabel(mult)}
             </span>
           );
@@ -226,7 +226,8 @@ export const Planilla90Grid: React.FC<Planilla90GridProps> = ({
                 const raw = entry[f.field];
                 const value = raw !== undefined && raw !== null && Number(raw) > 0 ? String(raw) : '';
                 const numStyle: React.CSSProperties = {
-                  fontSize: `${seqFontPx}px`,
+                  // Un poco más grande que la base, sin cambiar el ancho de la secuencia
+                  fontSize: `${Math.round(seqFontPx * 1.06)}px`,
                   fontWeight: 900,
                   lineHeight: 1,
                   WebkitTextStroke: '0.035em currentColor',
@@ -293,8 +294,9 @@ export const Planilla90Grid: React.FC<Planilla90GridProps> = ({
                   const cls = `leading-none rounded px-[0.1em] ${drawn ? 'text-white bg-red-600' : 'text-black'}`;
                   // Subrayado tipo marcador rojo medio transparente: el número se sigue viendo
                   const style: React.CSSProperties = {
-                    fontSize: '1.05em',
+                    fontSize: '1.15em',
                     fontWeight: 900,
+                    WebkitTextStroke: '0.02em currentColor',
                     ...(isMarked && !drawn
                       ? { backgroundColor: 'rgba(239, 68, 68, 0.45)', boxShadow: 'inset 0 -0.18em 0 rgba(185, 28, 28, 0.75)' }
                       : {}),
@@ -347,7 +349,7 @@ export const Planilla90Grid: React.FC<Planilla90GridProps> = ({
                 const label = hasPlayer ? (
                   <span
                     className="font-black uppercase leading-none whitespace-nowrap px-[0.1em] mx-auto"
-                    style={{ color: nameColor, fontSize: `min(1.15em, ${Math.floor(200 / len)}cqw)`, fontWeight: 900 }}
+                    style={{ color: nameColor, fontSize: `min(1.2em, ${Math.floor(200 / len)}cqw)`, fontWeight: 900 }}
                   >
                     {name}
                   </span>
@@ -356,7 +358,7 @@ export const Planilla90Grid: React.FC<Planilla90GridProps> = ({
                   // Desaparece al anotar un jugador y vuelve si se borra.
                   <span
                     className="pointer-events-none select-none mx-auto font-black leading-none tabular-nums text-neutral-900"
-                    style={{ fontSize: 'min(0.7em, 45cqw)' }}
+                    style={{ fontSize: 'min(0.85em, 50cqw)' }}
                   >
                     {row}
                   </span>
