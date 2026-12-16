@@ -393,7 +393,7 @@ export function buildGameDocumentHtml(rawItem: GameSequenceItem): string {
                   const st = drawn.has(n)
                     ? 'color:#ffffff;background:#dc2626;border-radius:3px;padding:0 2px;'
                     : marked.has(n)
-                    ? 'background:rgba(239,68,68,0.45);box-shadow:inset 0 -2px 0 rgba(185,28,28,0.75);border-radius:3px;padding:0 2px;'
+                    ? 'background:rgba(250,204,21,0.9);box-shadow:inset 0 -2px 0 rgba(202,138,4,0.95);border-radius:3px;padding:0 2px;'
                     : '';
                   return `<span style="${st}">${n}</span>`;
                 })
