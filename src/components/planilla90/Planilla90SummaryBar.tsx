@@ -58,7 +58,7 @@ export const Planilla90SummaryBar: React.FC<Planilla90SummaryBarProps> = ({
   onHide,
 }) => {
   const labelCls = 'flex items-center px-2 font-black text-white bg-black border-b border-slate-600 last:border-b-0';
-  const fontSize = compact ? 12 : 'clamp(14px, 2.7vh, 32px)';
+  const fontSize = compact ? 12 : 'clamp(15px, 3vh, 36px)';
   // Botoncitos proporcionales a la letra de la barra
   const iconStyle: React.CSSProperties = { width: '0.48em', height: '0.48em' };
 
