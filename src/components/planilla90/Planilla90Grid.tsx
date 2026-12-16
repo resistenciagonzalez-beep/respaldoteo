@@ -292,13 +292,13 @@ export const Planilla90Grid: React.FC<Planilla90GridProps> = ({
                   const drawn = drawnNumbers.has(n);
                   const isMarked = marked.has(n);
                   const cls = `leading-none rounded px-[0.1em] ${drawn ? 'text-white bg-red-600' : 'text-black'}`;
-                  // Subrayado tipo marcador rojo medio transparente: el número se sigue viendo
+                  // Resaltador amarillo fuerte: se nota y el número negro se sigue viendo
                   const style: React.CSSProperties = {
                     fontSize: '1.15em',
                     fontWeight: 900,
                     WebkitTextStroke: '0.02em currentColor',
                     ...(isMarked && !drawn
-                      ? { backgroundColor: 'rgba(239, 68, 68, 0.45)', boxShadow: 'inset 0 -0.18em 0 rgba(185, 28, 28, 0.75)' }
+                      ? { backgroundColor: 'rgba(250, 204, 21, 0.9)', boxShadow: 'inset 0 -0.18em 0 rgba(202, 138, 4, 0.95)' }
                       : {}),
                     ...(isMarked && drawn ? { boxShadow: '0 0 0 2px rgba(0,0,0,0.6)' } : {}),
                   };
